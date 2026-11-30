@@ -214,6 +214,15 @@ export const friendsConfig: FriendLink[] = [
 		weight: 1,
 		enabled: true,
 	},
+	{
+		title: "Muyu の 小窝",
+		imgurl: "https://muyuimg.cc.cd/file/blog/1788157305659_maomao.gif",
+		desc: "永远相信美好的事情即将发生",
+		siteurl: "https://muyudada.dpdns.org",
+		tags: ["Blog"],
+		weight: 1,
+		enabled: true,
+	},
 	/* friend-autogen-insert-above */
 ];
 
