@@ -223,6 +223,14 @@ export const friendsConfig: FriendLink[] = [
 		weight: 1,
 		enabled: true,
 	},
+	{
+		title: "FurinaFans",
+		imgurl: "https://furinafans.com/_astro/avatar.CmRtaOLc_Z4qUwo.webp",
+		desc: "你记得花，花就开，你记得我，我就在。",
+		siteurl: "https://furinafans.com",
+		weight: 1,
+		enabled: true,
+	},
 	/* friend-autogen-insert-above */
 ];
 
