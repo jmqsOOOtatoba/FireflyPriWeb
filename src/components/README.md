@@ -139,6 +139,7 @@ Firefly 项目中所有可复用组件的集中管理。组件按照功能和职
 - `DecryptedText.svelte` - 解密乱码渐现文字效果（乱码池优先复用文字自身字符）
 - `EncryptedContent.astro` - 加密内容组件
 - `EncryptedPost.astro` - 加密文章组件
+- `FloatingLyrics.astro` - 底部居中悬浮歌词
 - `Live2DWidget.astro` - Live2D 看板娘组件
 - `SakuraEffect.astro` - 樱花飘落特效
 - `SpineModel.astro` - Spine 看板娘组件（由 `MainGridLayout.astro` 挂载）
