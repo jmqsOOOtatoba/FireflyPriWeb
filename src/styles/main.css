@@ -98,110 +98,79 @@ h6,
     font-family: var(--font-heading, Georgia, serif);
 }
 
-/* ===== 自定义光标（custom-cursor.ts 驱动，显示设置面板可控开关） ===== */
+/* ===== 自定义光标（custom-cursor.ts 驱动，azuma2 像素风雪碧图动画） ===== */
 html.ff-cursor-on,
 html.ff-cursor-on * {
     cursor: none !important;
 }
 
-/* 表单控件保留文本光标，保证输入场景可用性 */
-html.ff-cursor-on :is(input, textarea, select, [contenteditable]:not([contenteditable="false"])) {
-    cursor: text !important;
-}
-
-/* 液态团容器：全屏 fixed 叠层（原点即视口，指针坐标直接可用、零布局读取），
-   SVG gooey 滤镜把三层液滴融成软团；指针移动只写 transform */
+/* 光标精灵容器：单元素跟随鼠标，雪碧图逐帧动画 */
 .ff-cursor {
     position: fixed;
     top: 0;
     left: 0;
-    width: 100%;
-    height: 100%;
+    width: 60px;
+    height: 60px;
     z-index: 1200;
     pointer-events: none;
     opacity: 0;
-    transition: opacity var(--duration-normal) ease;
-    filter: url(#ff-cursor-goo);
-}
-
-/* 0.9 让内容透出一点，避免液团完全遮住将要点中的目标 */
-.ff-cursor.is-shown {
-    opacity: 0.9;
-}
-
-/* 输入态整体隐身，把画面完全让给系统文本光标（优先级高于 hover/press） */
-.ff-cursor.is-shown.is-editing {
-    opacity: 0;
-}
-
-.ff-cursor-defs {
-    position: absolute;
-    width: 0;
-    height: 0;
-    overflow: hidden;
-}
-
-/* 三层液滴：wrapper 只负责跟随滞后（JS 只写 translate3d），body 只负责状态缩放/变色。
-   提速版：lead/mid 贴指针（≈1-2 帧），tail 保留轻微有机延迟，避免发飘拖泥 */
-.ff-cursor-blob {
-    position: absolute;
-    top: 0;
-    left: 0;
+    transition: opacity 0.15s ease;
     will-change: transform;
+    image-rendering: pixelated;
 }
 
-.ff-cursor-blob--lead {
-    transition: transform 0.03s linear;
-}
-
-.ff-cursor-blob--mid {
-    transition: transform 0.1s var(--ease-decelerate);
-}
-
-.ff-cursor-blob--tail {
-    transition: transform 0.22s var(--ease-decelerate);
-}
-
-.ff-cursor-blob-body {
-    display: block;
-    border-radius: 50%;
-    background: var(--primary);
-    transform: scale(1);
-    transition:
-        transform var(--duration-fast) var(--ease-decelerate),
-        background-color var(--duration-fast) ease;
-}
-
-.ff-cursor-blob--lead .ff-cursor-blob-body {
-    width: 10px;
-    height: 10px;
+.ff-cursor.is-shown {
     opacity: 1;
 }
 
-.ff-cursor-blob--mid .ff-cursor-blob-body {
-    width: 22px;
-    height: 22px;
-    opacity: 0.8;
+/* 雪碧图动画本体（--hot-x / --hot-y 为 ANI 内置热点偏移，确保箭头尖/指尖对准鼠标） */
+.ff-cursor-sprite {
+    display: block;
+    width: 60px;
+    height: 60px;
+    background-repeat: no-repeat;
+    background-size: var(--sprite-w) 60px;
+    animation: ff-cursor-play var(--sprite-dur, 0.6s) steps(var(--sprite-frames, 12)) infinite;
+    transform: translate(calc(var(--hot-x, 0) * -1px), calc(var(--hot-y, 0) * -1px));
 }
 
-.ff-cursor-blob--tail .ff-cursor-blob-body {
-    width: 32px;
-    height: 32px;
-    opacity: 0.65;
+@keyframes ff-cursor-play {
+    from { background-position: 0 0; }
+    to { background-position: calc(-1 * var(--sprite-w)) 0; }
 }
 
-/* 悬停可交互元素：放大 + 变色，补偿被隐藏的系统手型 */
-.ff-cursor.is-hover .ff-cursor-blob-body {
-    transform: scale(1.35);
-    background: var(--title-active);
+/* --- 各状态雪碧图 + 热点坐标 --- */
+/* 默认 pointer — 热点 (1,1) */
+.ff-cursor .ff-cursor-sprite {
+    background-image: url("/assets/images/cursor/pointer-sheet.png");
+    --sprite-w: 720px;
+    --sprite-frames: 12;
+    --sprite-dur: 1.2s;
+    --hot-x: 1;
+    --hot-y: 1;
 }
 
-/* 按下：整团压扁（与 hover 同特异性、靠后覆盖） */
-.ff-cursor.is-press .ff-cursor-blob-body {
-    transform: scale(0.75);
+/* 悬停可交互元素 → link（手型）— 热点 (5,1) */
+.ff-cursor.is-hover .ff-cursor-sprite {
+    background-image: url("/assets/images/cursor/link-sheet.png");
+    --sprite-w: 720px;
+    --sprite-frames: 12;
+    --sprite-dur: 1s;
+    --hot-x: 5;
+    --hot-y: 1;
 }
 
-/* 触屏/无精确指针时不生成元素，此处仅兜底隐藏 */
+/* 文本输入 → text（I 型）— 热点 (10,11) */
+.ff-cursor.is-editing .ff-cursor-sprite {
+    background-image: url("/assets/images/cursor/text-sheet.png");
+    --sprite-w: 720px;
+    --sprite-frames: 12;
+    --sprite-dur: 1.4s;
+    --hot-x: 10;
+    --hot-y: 11;
+}
+
+/* 触屏/无精确指针时兜底隐藏 */
 @media (pointer: coarse) {
     .ff-cursor {
         display: none !important;
