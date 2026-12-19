@@ -1,3 +1,400 @@
-<a href="https://beian.miit.gov.cn/" target="_blank">鲁ICP备2026062086号-1</a>
-<a href="https://beian.mps.gov.cn/#/query/webSearch?code=37110202371558" rel="noreferrer" target="_blank"><img src="/assets/images/beian.png" alt="公安备案图标" style="display:inline-block;height:1em;width:auto;vertical-align:-0.15em;margin-right:0.25em;">鲁公网安备37110202371558号</a>
-<a href="https://icp.gov.moe/20260309.html" target="_blank"><img src="/assets/images/moeicp-logo.svg" alt="萌ICP图标" style="display:inline-block;height:1em;width:auto;vertical-align:-0.15em;margin-right:0.25em;">萌ICP备20260309号</a>
+<style>
+	/* ===== 页脚粒子签名（参考 unitedcarriers.com / muyudada 粒子 Logo） =====
+	   桌面端用粒子拼出大字，鼠标靠近推开后缓慢归位；
+	   移动端 / 减少动效 / 无 JS 时退回静态字标。 */
+	.ftr-wrap {
+		--ftr-text: var(--deep-text);
+		--ftr-muted: color-mix(in srgb, var(--deep-text) 72%, transparent);
+		--ftr-line: var(--line-divider);
+		position: relative;
+		width: 100%;
+		max-width: 46rem;
+		margin: 0 auto;
+		padding: 0.25rem 0 0.15rem;
+		color: var(--ftr-text);
+		text-align: center;
+	}
+
+	.ftr-particle-canvas {
+		display: none;
+	}
+
+	.ftr-stage {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		min-height: 7.5rem;
+		padding: 0.5rem 0 0.85rem;
+	}
+
+	/* 中上方的角色立绘（PNG 透明底，不加框不加底，直接浮着） */
+	.ftr-chara {
+		display: block;
+		width: clamp(4.75rem, 9vw, 6.5rem);
+		height: auto;
+		margin: 0 auto 0.65rem;
+		user-select: none;
+		-webkit-user-drag: none;
+	}
+
+	.ftr-wordmark {
+		margin: 0;
+		font-family:
+			var(--font-heading),
+			"PingFang SC",
+			"Microsoft YaHei",
+			"Noto Sans SC",
+			system-ui,
+			sans-serif;
+		font-size: clamp(1.65rem, 4.2vw, 2.35rem);
+		font-weight: 800;
+		letter-spacing: 0.22em;
+		line-height: 1.2;
+		color: var(--ftr-text);
+		user-select: none;
+	}
+
+	.ftr-tagline {
+		margin: 0.55rem 0 0;
+		font-size: 0.8125rem;
+		letter-spacing: 0.12em;
+		color: var(--ftr-muted);
+	}
+
+	.ftr-beian {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 0.25rem 0.55rem;
+		font-size: 0.8125rem;
+		line-height: 1.6;
+	}
+
+	.ftr-beian a {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.28rem;
+		color: var(--ftr-muted);
+		text-decoration: none;
+		transition: color 0.2s;
+	}
+
+	.ftr-beian a:hover {
+		color: var(--primary);
+	}
+
+	.ftr-beian img {
+		display: inline-block;
+		height: 1em;
+		width: auto;
+		vertical-align: -0.15em;
+		margin-right: 0.1em;
+	}
+
+	.ftr-beian .ftr-dot {
+		user-select: none;
+		opacity: 0.45;
+	}
+
+	@media (min-width: 1100px) {
+		.ftr-wrap.ftr-particles-active {
+			position: relative;
+		}
+
+		.ftr-wrap.ftr-particles-active .ftr-particle-canvas {
+			display: block;
+			position: absolute;
+			top: 0;
+			height: 100%;
+			left: 0;
+			pointer-events: none;
+			z-index: 0;
+		}
+
+		/* 粒子层在下，内容层抬上去；粒子成型后隐藏静态字标，避免重影 */
+		.ftr-wrap.ftr-particles-active .ftr-stage {
+			z-index: 1;
+		}
+
+		.ftr-wrap.ftr-particles-active .ftr-wordmark {
+			opacity: 0;
+		}
+
+		.ftr-wrap.ftr-particles-active .ftr-stage {
+			min-height: 13.5rem;
+			justify-content: space-between;
+			padding-top: 0.15rem;
+			padding-bottom: 0.35rem;
+		}
+
+		/* 立绘钉在中上方，粒子字在其下方的留白里成型 */
+		.ftr-wrap.ftr-particles-active .ftr-chara {
+			margin-bottom: 0;
+		}
+
+		.ftr-wrap.ftr-particles-active .ftr-tagline {
+			margin-top: 0;
+		}
+	}
+
+	@media (max-width: 560px) {
+		.ftr-wordmark {
+			letter-spacing: 0.14em;
+		}
+	}
+</style>
+
+<div class="ftr-wrap" data-ftr-particle-text="陌  殊  途  左  沐">
+	<canvas id="ftr-particle-canvas" class="ftr-particle-canvas" aria-hidden="true"></canvas>
+
+	<div class="ftr-stage">
+		<img
+			class="ftr-chara"
+			src="/assets/images/footer-chara.png"
+			alt="陌殊途左沐"
+			width="360"
+			height="360"
+			loading="lazy"
+			decoding="async"
+		/>
+		<p class="ftr-wordmark" aria-hidden="true">陌 殊 途 左 沐</p>
+		<p class="ftr-tagline">记录 · 思考 · 一点点浪漫</p>
+	</div>
+
+	<div class="ftr-beian">
+		<a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer">鲁ICP备2026062086号-1</a>
+		<span class="ftr-dot" aria-hidden="true">·</span>
+		<a
+			href="https://beian.mps.gov.cn/#/query/webSearch?code=37110202371558"
+			target="_blank"
+			rel="noreferrer"
+			><img src="/assets/images/beian.png" alt="" />鲁公网安备37110202371558号</a
+		>
+		<span class="ftr-dot" aria-hidden="true">·</span>
+		<a href="https://icp.gov.moe/20260309.html" target="_blank" rel="noreferrer"
+			><img src="/assets/images/moeicp-logo.svg" alt="" />萌ICP备20260309号</a
+		>
+	</div>
+</div>
+
+<script>
+	(function () {
+		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+		var wrap = document.querySelector("[data-ftr-particle-text]");
+		var canvas = document.getElementById("ftr-particle-canvas");
+		if (!wrap || !canvas) return;
+
+		var TEXT = wrap.getAttribute("data-ftr-particle-text") || "";
+		if (!TEXT) return;
+
+		var dpr = Math.min(window.devicePixelRatio || 1, 2);
+		var ctx = canvas.getContext("2d");
+		if (!ctx) return;
+
+		var particles = [];
+		var rafId = 0;
+		var running = false;
+		var mouse = {
+			x: -9e9,
+			y: -9e9,
+			radius: 88 * dpr,
+			active: false,
+			timer: 0,
+		};
+		var baseRGB = "127,127,127";
+		var FONT_STACK =
+			'800 __px "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif';
+
+		function refreshBaseColor() {
+			var sw = document.createElement("canvas");
+			sw.width = sw.height = 1;
+			var sc = sw.getContext("2d");
+			if (!sc) return;
+			sc.fillStyle = getComputedStyle(wrap).color;
+			sc.fillRect(0, 0, 1, 1);
+			var d = sc.getImageData(0, 0, 1, 1).data;
+			baseRGB = d[0] + "," + d[1] + "," + d[2];
+		}
+
+		function sizeCanvas() {
+			var w = document.documentElement.clientWidth;
+			var left = -wrap.getBoundingClientRect().left;
+			canvas.style.width = w + "px";
+			canvas.style.left = left + "px";
+			canvas.width = Math.round(w * dpr);
+			canvas.height = Math.round(wrap.offsetHeight * dpr);
+		}
+
+		function setFont(px) {
+			ctx.font = FONT_STACK.replace("__", String(Math.round(px)));
+		}
+
+		function collect(data, W, gap) {
+			particles = [];
+			for (var y = 0; y < canvas.height; y += gap) {
+				for (var x = 0; x < W; x += gap) {
+					var i4 = 4 * (Math.round(y) * W + Math.round(x));
+					if (data[i4 + 3] > 20) {
+						particles.push({
+							ox0: x,
+							oy0: y,
+							x: Math.random() * W,
+							y: Math.random() * canvas.height,
+							vx: 0,
+							vy: 0,
+							ease: 0.04 + 0.04 * Math.random(),
+							easeFast: 0.2 + 0.18 * Math.random(),
+							friction: 0.82 + 0.14 * Math.random(),
+							size: (1.5 + Math.random() * 1.25) * dpr,
+							color:
+								"rgba(" +
+								baseRGB +
+								"," +
+								(0.18 + Math.random() * 0.16).toFixed(3) +
+								")",
+						});
+					}
+				}
+			}
+		}
+
+		function build() {
+			var W = canvas.width;
+			var H = canvas.height;
+			ctx.clearRect(0, 0, W, H);
+			ctx.textAlign = "center";
+			ctx.textBaseline = "middle";
+
+			var fontSize = Math.max(22, Math.round(H * 0.32));
+			setFont(fontSize);
+			var measured = ctx.measureText(TEXT).width || 1;
+			var targetW = Math.min(W * 0.9, 2200 * dpr);
+			fontSize = Math.max(22, Math.floor((fontSize * targetW) / measured));
+			var maxFontH = (H * 0.38) / 0.72;
+			if (fontSize > maxFontH) fontSize = Math.floor(maxFontH);
+			setFont(fontSize);
+
+			ctx.fillStyle = "#000";
+			ctx.fillText(TEXT, W / 2, H * 0.52);
+			var data = ctx.getImageData(0, 0, W, H).data;
+			ctx.clearRect(0, 0, W, H);
+
+			var gap = Math.max(3, Math.round(Math.sqrt((2.8 * fontSize * fontSize) / 3600)));
+			collect(data, W, gap);
+			while (particles.length > 3800 && gap < 36) {
+				gap += 2;
+				collect(data, W, gap);
+			}
+		}
+
+		function frame() {
+			ctx.clearRect(0, 0, canvas.width, canvas.height);
+			var r2 = mouse.radius * mouse.radius;
+			for (var i = 0; i < particles.length; i++) {
+				var p = particles[i];
+				if (mouse.active) {
+					var dx = mouse.x - p.x;
+					var dy = mouse.y - p.y;
+					var d2 = dx * dx + dy * dy;
+					if (d2 < r2) {
+						p.ease = p.easeFast;
+						var d = Math.sqrt(d2) || 1;
+						var f =
+							(-((mouse.radius - d) / mouse.radius) * 8.5 * (0.6 + Math.random() * 0.8)) *
+							dpr;
+						p.vx += (dx / d) * f;
+						p.vy += (dy / d) * f;
+					} else {
+						p.ease += (0.055 - p.ease) * 0.03;
+					}
+				}
+				p.vx *= p.friction;
+				p.vy *= p.friction;
+				p.x += p.vx + (p.ox0 - p.x) * p.ease;
+				p.y += p.vy + (p.oy0 - p.y) * p.ease;
+				ctx.fillStyle = p.color;
+				ctx.beginPath();
+				ctx.arc(p.x, p.y, p.size / 2, 0, 6.2832);
+				ctx.fill();
+			}
+			rafId = requestAnimationFrame(frame);
+		}
+
+		function start() {
+			if (window.innerWidth < 1100) return;
+			sizeCanvas();
+			refreshBaseColor();
+			build();
+			wrap.classList.add("ftr-particles-active");
+			if (!running) {
+				running = true;
+				rafId = requestAnimationFrame(frame);
+			}
+		}
+
+		window.addEventListener(
+			"mousemove",
+			function (e) {
+				var r = canvas.getBoundingClientRect();
+				mouse.x = (e.clientX - r.left) * dpr;
+				mouse.y = (e.clientY - r.top) * dpr;
+				mouse.active = true;
+				clearTimeout(mouse.timer);
+				mouse.timer = setTimeout(function () {
+					mouse.active = false;
+				}, 120);
+			},
+			{ passive: true },
+		);
+
+		if (typeof IntersectionObserver !== "undefined") {
+			new IntersectionObserver(function (entries) {
+				entries.forEach(function (entry) {
+					if (entry.isIntersecting) {
+						if (!running && particles.length) {
+							running = true;
+							rafId = requestAnimationFrame(frame);
+						}
+					} else if (running) {
+						running = false;
+						cancelAnimationFrame(rafId);
+					}
+				});
+			}).observe(wrap);
+		}
+
+		var themeTimer = 0;
+		new MutationObserver(function () {
+			clearTimeout(themeTimer);
+			themeTimer = setTimeout(function () {
+				if (window.innerWidth >= 1100) start();
+			}, 150);
+		}).observe(document.documentElement, {
+			attributes: true,
+			attributeFilter: ["class"],
+		});
+
+		var resizeTimer = 0;
+		window.addEventListener("resize", function () {
+			clearTimeout(resizeTimer);
+			resizeTimer = setTimeout(function () {
+				if (window.innerWidth >= 1100) start();
+			}, 250);
+		});
+
+		if (window.innerWidth >= 1100) {
+			if (document.readyState === "loading") {
+				document.addEventListener("DOMContentLoaded", start);
+			} else {
+				start();
+			}
+		}
+	})();
+</script>
