@@ -73,14 +73,10 @@ html[data-theme='one-dark-pro'] {
   --ec-lang-logo: #fff;
 }
 
-/* ===== animal-island 五期·亮色代码块（非壁纸透明模式）=====
-   one-light 默认 #fafafa 冷白 → 羊皮纸奶油；圆角对齐规范 CodeBlock 20px；
-   壁纸透明模式由下方 body.wallpaper-transparent 规则接管（半透明奶油），两者条件互斥。 */
+/* ===== 亮色代码块圆角（配色走主题/代码主题，不锁羊皮纸） ===== */
 html[data-theme='one-light'] body:not(.wallpaper-transparent)
   .expressive-code
   .frame {
-  background-color: #f7f3df !important;
-  border: 1px solid rgba(121, 79, 39, 0.14);
   border-radius: 20px;
 }
 
