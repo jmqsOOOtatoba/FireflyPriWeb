@@ -1,0 +1,120 @@
+---
+// 首屏加载遮罩：动态 webp + Loading 字样，网站 load 完成后消失。
+// 若 3 秒内加载完成则强制至少展示 3 秒；8 秒兜底强制关闭，防止资源挂起把遮罩卡死。
+// 仅在整页首次加载出现，Swup 站内切页不重播（遮罩在 Swup 容器外且移除后不再挂载）。
+---
+
+<div class="page-load-mask" id="page-load-mask" aria-hidden="true">
+	<img
+		class="plm-gif"
+		src="/assets/images/home-loading.webp"
+		alt=""
+		width="360"
+		height="360"
+		fetchpriority="high"
+		decoding="async"
+	/>
+	<p class="plm-text">Loading</p>
+</div>
+
+<style>
+	.page-load-mask {
+		position: fixed;
+		inset: 0;
+		z-index: 10001;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 0.75rem;
+		background: var(--page-bg);
+		transition: opacity 0.45s ease;
+	}
+
+	.page-load-mask.plm-hiding {
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	.plm-gif {
+		display: block;
+		width: clamp(7.5rem, 22vw, 11.25rem);
+		height: auto;
+		user-select: none;
+		-webkit-user-drag: none;
+	}
+
+	.plm-text {
+		margin: 0;
+		font-family:
+			var(--font-heading),
+			"PingFang SC",
+			"Microsoft YaHei",
+			system-ui,
+			sans-serif;
+		font-size: 0.9rem;
+		font-weight: 600;
+		letter-spacing: 0.28em;
+		text-indent: 0.28em;
+		color: var(--deep-text);
+		opacity: 0.75;
+		animation: plm-pulse 1.2s ease-in-out infinite;
+	}
+
+	@keyframes plm-pulse {
+		0%,
+		100% {
+			opacity: 0.35;
+		}
+		50% {
+			opacity: 0.85;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.plm-text {
+			animation: none;
+			opacity: 0.75;
+		}
+
+		.page-load-mask {
+			transition: none;
+		}
+	}
+</style>
+
+<script is:inline>
+	(function () {
+		var MIN_MS = 3000;
+		var MAX_MS = 8000;
+		var start = Date.now();
+		var mask = document.getElementById("page-load-mask");
+		if (!mask) return;
+
+		// 遮罩盖住时锁滚动，避免用户对着遮罩滚出一段尴尬的位移
+		var prevOverflow = document.documentElement.style.overflow;
+		document.documentElement.style.overflow = "hidden";
+
+		var done = false;
+		function hide() {
+			if (done) return;
+			done = true;
+			var elapsed = Date.now() - start;
+			var wait = Math.max(0, MIN_MS - elapsed);
+			setTimeout(function () {
+				mask.classList.add("plm-hiding");
+				document.documentElement.style.overflow = prevOverflow;
+				setTimeout(function () {
+					if (mask.parentNode) mask.parentNode.removeChild(mask);
+				}, 500);
+			}, wait);
+		}
+
+		if (document.readyState === "complete") {
+			hide();
+		} else {
+			window.addEventListener("load", hide, { once: true });
+		}
+		setTimeout(hide, MAX_MS);
+	})();
+</script>

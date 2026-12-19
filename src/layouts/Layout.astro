@@ -14,6 +14,7 @@ import MusicPlayerView from "@components/features/MusicPlayerView.astro";
 import SakuraEffect from "@components/features/SakuraEffect.astro";
 import WavesEffect from "@components/features/WavesEffect.astro";
 import ConfigCarrier from "@components/layout/ConfigCarrier.astro";
+import PageLoadMask from "@components/layout/PageLoadMask.astro";
 import ToastHost from "@/components/common/ToastHost.svelte";
 import BrowserChrome from "@/components/layout/BrowserChrome.astro";
 
@@ -548,6 +549,7 @@ const ogImageAlt = propsOgImageAlt ?? pageTitle;
       },
     ]}
   >
+    <PageLoadMask />
     <BrowserChrome />
     <!-- 首帧前按运行时壁纸模式翻转卡片透明类（布局已由 data-wallpaper-mode 属性规则接管） -->
     <script is:inline>
