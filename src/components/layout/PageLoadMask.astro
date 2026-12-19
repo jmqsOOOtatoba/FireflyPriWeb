@@ -17,6 +17,21 @@
 	<p class="plm-text">Loading</p>
 </div>
 
+<noscript>
+	<style>
+		/* 无 JS 时遮罩关不掉，直接藏掉，并放行被闸住的入场动画 */
+		#page-load-mask {
+			display: none !important;
+		}
+
+		html:not(.page-load-ready) .banner-split-char,
+		html:not(.page-load-ready) .banner-subtitle,
+		html:not(.page-load-ready) .banner-links {
+			animation-play-state: running !important;
+		}
+	</style>
+</noscript>
+
 <style>
 	.page-load-mask {
 		position: fixed;
@@ -105,6 +120,9 @@
 				mask.classList.add("plm-hiding");
 				document.documentElement.style.overflow = prevOverflow;
 				setTimeout(function () {
+					// 遮罩完全退场后再放行首页入场动画（大标题逐字 / 打字机 / 横幅链接）
+					document.documentElement.classList.add("page-load-ready");
+					document.dispatchEvent(new CustomEvent("page-load-ready"));
 					if (mask.parentNode) mask.parentNode.removeChild(mask);
 				}, 500);
 			}, wait);

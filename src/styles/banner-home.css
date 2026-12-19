@@ -65,9 +65,8 @@ html.is-page-transitioning .banner-home-text-overlay {
 
 .banner-subtitle {
     text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.6);
-    /* 级联延迟锚定标题实际收尾时刻（--split-total 由 BannerHomeTextOverlay 注入总字数）：
-       min(总字数,15)×110ms + 850ms 是标题结束点，再留 50ms 呼吸 */
-    animation: banner-fadeInUp 0.45s ease-out calc(min(var(--split-total, 7), 15) * 110ms + 900ms) both;
+    /* 与大标题逐字、横幅链接同刻起播（配合首屏遮罩的 page-load-ready 闸门） */
+    animation: banner-fadeInUp 0.45s ease-out both;
 }
 
 @keyframes banner-fadeInUp {
@@ -381,9 +380,16 @@ html.is-page-transitioning .banner-home-text-overlay {
     font-family: var(--font-banner-subtitle, inherit);
 }
 
-/* 首页横幅标题下方的链接图标行（排在副标题之后完成级联：副标题起始 + 0.45s 时长） */
+/* 首页横幅标题下方的链接图标行（与大标题逐字、打字机同刻起播） */
 .banner-links {
-    animation: banner-fadeInUp 0.45s ease-out calc(min(var(--split-total, 7), 15) * 110ms + 1350ms) both;
+    animation: banner-fadeInUp 0.45s ease-out both;
+}
+
+/* 首屏遮罩（PageLoadMask）未结束前冻结入场动画，page-load-ready 后三组同时放行 */
+html:not(.page-load-ready) .banner-split-char,
+html:not(.page-load-ready) .banner-subtitle,
+html:not(.page-load-ready) .banner-links {
+    animation-play-state: paused;
 }
 
 /* 减弱动效偏好下副标题/链接也直接显示——级联延迟随标题变长后，

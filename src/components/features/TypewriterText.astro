@@ -35,6 +35,7 @@ const textData = Array.isArray(text) ? JSON.stringify(text) : text;
     private currentIndex: number = 0;
     private isDeleting: boolean = false;
     private timeoutId: number | null = null;
+    private readyHandler: (() => void) | null = null;
 
     constructor(element: HTMLElement) {
       this.element = element;
@@ -56,7 +57,7 @@ const textData = Array.isArray(text) ? JSON.stringify(text) : text;
       if (this.texts.length > 1 && !this.isTypewriterEnabled()) {
         this.showRandomText();
       } else {
-        this.start();
+        this.startWhenReady();
       }
     }
 
@@ -77,6 +78,18 @@ const textData = Array.isArray(text) ? JSON.stringify(text) : text;
     private start() {
       if (this.texts.length === 0) return;
       this.type();
+    }
+
+    // 首屏遮罩退场后才开打，避免打字过程被遮罩吃掉；三组入场动画同刻起播
+    private startWhenReady() {
+      if (document.documentElement.classList.contains("page-load-ready")) {
+        this.start();
+        return;
+      }
+      this.readyHandler = () => this.start();
+      document.addEventListener("page-load-ready", this.readyHandler, {
+        once: true,
+      });
     }
 
     private getCurrentText(): string {
@@ -131,6 +144,10 @@ const textData = Array.isArray(text) ? JSON.stringify(text) : text;
     public destroy() {
       if (this.timeoutId) {
         clearTimeout(this.timeoutId);
+      }
+      if (this.readyHandler) {
+        document.removeEventListener("page-load-ready", this.readyHandler);
+        this.readyHandler = null;
       }
     }
 
