@@ -906,9 +906,6 @@ html.ff-cursor-on * {
 .post-card-wrapper .post-card-title:hover {
   color: var(--title-active);
 }
-.post-card-wrapper .post-card-title::before {
-  background-color: var(--primary);
-}
 .post-card-wrapper .description {
   color: var(--content-meta);
 }
