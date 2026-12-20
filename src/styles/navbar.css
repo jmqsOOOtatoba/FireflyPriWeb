@@ -125,10 +125,12 @@ html[data-glass-distortion="on"] #navbar[data-glass="on"] .navbar-seg::before {
     filter: url(#navbar-glass-distortion);
 }
 
-/* 收拢动画期间临时关闭折射：SVG 位移滤镜逐帧重算是收拢卡顿的主因，
-   360ms 过渡期间关掉肉眼几乎不可见，动画跑完 is-animating 摘掉后自动恢复 */
+/* 收拢/展开动画期间临时关闭玻璃滤镜：SVG 折射 + backdrop-filter 逐帧重算
+   是动画卡顿的主因，360ms 过渡期间关掉肉眼几乎不可见，跑完自动恢复 */
 #navbar.is-animating .navbar-seg::before {
     filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
 }
 
 /* ============================================
@@ -741,19 +743,33 @@ html[data-has-wallpaper] #navbar[data-transparent-mode="semi"].navbar-sticky-sha
    对 !important 生效，这里不需要）。
    原 navbar-collapse-fade 淡入动画一并删除：opacity 已由 transition 接管，
    且动画在移动端会把常显的汉堡每次收拢都从 0 重闪一遍 */
-.navbar-seg-right #nav-menu-switch {
+#navbar .navbar-seg-right #nav-menu-switch {
     overflow: hidden;
+    /* width 与 opacity 同步 360ms：之前 opacity 250ms 先跑完，
+       汉堡在宽度还在缩的最后 110ms 已经完全透明，视觉上像"直接消失"。
+       选择器带 #navbar 前缀拉高特异性（2,1,0），
+       压过 #navbar .navbar-seg .btn-plain（1,2,0）的 transition 简写覆盖 */
     transition:
         width 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.25s ease,
+        opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1),
         visibility 0.36s;
 }
 
 @media (min-width: 1024px) {
+    /* 非收拢态：汉堡收成零宽零透明（PC 独有，移动端常显） */
     #navbar:not(.navbar-collapsed) .navbar-seg-right #nav-menu-switch {
         width: 0;
         opacity: 0;
         visibility: hidden;
         pointer-events: none;
+    }
+    /* 收拢态：显式给宽度和透明度，与非收拢态同层级——
+       宽度变化在同一层内插值才触发 transition；
+       值与 w-11 保持一致（2.75rem），收拢正圆公式不受影响 */
+    #navbar.navbar-collapsed .navbar-seg-right #nav-menu-switch {
+        width: 2.75rem;
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
     }
 }
