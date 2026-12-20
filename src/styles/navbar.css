@@ -125,6 +125,12 @@ html[data-glass-distortion="on"] #navbar[data-glass="on"] .navbar-seg::before {
     filter: url(#navbar-glass-distortion);
 }
 
+/* 收拢动画期间临时关闭折射：SVG 位移滤镜逐帧重算是收拢卡顿的主因，
+   360ms 过渡期间关掉肉眼几乎不可见，动画跑完 is-animating 摘掉后自动恢复 */
+#navbar.is-animating .navbar-seg::before {
+    filter: none !important;
+}
+
 /* ============================================
  * Q 弹胶囊：悬停/按下只膨胀玻璃（底板 + 折射层 + 投影），内容不动。
  * 过冲曲线 cubic-bezier(0.22, 1.9, 0.36, 1)：后半段控制点 > 1，

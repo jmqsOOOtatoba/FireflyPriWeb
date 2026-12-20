@@ -14,6 +14,8 @@ const navbar = document.getElementById("navbar-wrapper");
 
 // 动态导航栏：记录上一次滚动位置，用于判断滚动方向（下滑隐藏 / 上滑显示）
 let lastScrollTop = 0;
+// 收拢动画临时关折射的定时器（状态翻转时挂 is-animating，450ms 后摘掉）
+let collapseAnimTimer = 0;
 
 /** 优化的滚动处理函数（从 Layout.astro 迁出；visit:end 切页后也会调用） */
 export function scrollFunction(): void {
@@ -50,13 +52,20 @@ export function scrollFunction(): void {
 	const delta = scrollTop - lastScrollTop;
 	lastScrollTop = scrollTop;
 
-	// 三段胶囊收拢：向下滚动且超过 80px 时左右段收成圆形，上滑或回顶恢复
+	// 三段胶囊收拢：向下滚动且超过 80px 时左右段收成圆形，上滑或回顶恢复。
+	// 状态翻转时挂 is-animating 让 navbar.css 临时关掉折射（SVG 滤镜逐帧重算是卡顿主因）
 	if (navbarElement) {
 		operations.push(() => {
-			navbarElement.classList.toggle(
-				"navbar-collapsed",
-				scrollTop > 80 && delta > 0,
-			);
+			const shouldCollapse = scrollTop > 80 && delta > 0;
+			const wasCollapsed = navbarElement.classList.contains("navbar-collapsed");
+			if (shouldCollapse !== wasCollapsed) {
+				navbarElement.classList.add("is-animating");
+				window.clearTimeout(collapseAnimTimer);
+				collapseAnimTimer = window.setTimeout(() => {
+					navbarElement.classList.remove("is-animating");
+				}, 450);
+			}
+			navbarElement.classList.toggle("navbar-collapsed", shouldCollapse);
 		});
 	}
 
