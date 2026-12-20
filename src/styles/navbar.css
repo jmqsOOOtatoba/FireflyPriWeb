@@ -654,13 +654,15 @@ html[data-has-wallpaper] #navbar[data-transparent-mode="semi"].navbar-sticky-sha
  * - 站名/控件组用 max-width 帘式收起；中段菜单不受影响
  * ============================================ */
 .navbar-seg-left .navbar-title-text {
-    max-width: 20rem;
+    /* max-width 贴合实际内容宽（5 个汉字 ≈ 80px），过大则展开时
+       可见变化只占过渡前一小段、其余是"死区"空转（同 .navbar-right-controls 的坑） */
+    max-width: 6rem;
     overflow: hidden;
     white-space: nowrap;
     opacity: 1;
     transition:
         max-width 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.25s ease;
+        opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 #navbar.navbar-collapsed .navbar-seg-left .navbar-title-text {
@@ -684,7 +686,9 @@ html[data-has-wallpaper] #navbar[data-transparent-mode="semi"].navbar-sticky-sha
     margin-right: 0;
 }
 
-.navbar-seg-left > a {
+/* 选择器带 #navbar + .btn-plain 后缀（1,2,1）压过 #navbar .navbar-seg .btn-plain（1,2,0）
+   的 transition 简写覆盖，保住 padding 过渡 */
+#navbar .navbar-seg-left > a.btn-plain {
     transition:
         padding 0.36s cubic-bezier(0.22, 1, 0.36, 1),
         color 0.15s ease,
@@ -712,7 +716,7 @@ html[data-has-wallpaper] #navbar[data-transparent-mode="semi"].navbar-sticky-sha
     opacity: 1;
     transition:
         max-width 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.25s ease;
+        opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 #navbar.navbar-collapsed .navbar-right-controls {
