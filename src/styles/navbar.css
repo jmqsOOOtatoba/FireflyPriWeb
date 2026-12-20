@@ -55,15 +55,19 @@
     isolation: isolate;
     border-radius: 9999px;
     --navbar-surface-blur: 0px;
+    /* 底板与下拉玻璃共用的表面底色（各模式规则改写这个变量，两处自动对齐） */
+    --navbar-surface-bg: var(--card-bg);
     /* 间隙条（wrapper padding 与三段之间的空隙）点击穿透，段内按钮/面板恢复可点 */
     pointer-events: auto;
     /* 勿加 will-change/backdrop-filter，避免 ::before 采样失效 */
     background: transparent;
-    border: none;
+    /* 边框留在 seg 本体：.enable-card-border 规则直接改 border-color/width 即可生效，
+       不经过 plate 的中间层（border-style 必须保持 solid，否则只剩颜色宽度画不出线） */
+    border: 1px solid transparent;
     @apply navbar-surface-transition;
 }
 
-/* 底板：底色 + 描边 + 高光，以及 Q 弹缩放。独立于 ::before，
+/* 底板：底色 + 高光 + Q 弹缩放。独立于 ::before，
    以免 SVG 位移滤镜把描边和阴影一起扭出脏边。 */
 #navbar>.navbar-seg>.navbar-seg-plate {
     display: block;
@@ -72,12 +76,10 @@
     z-index: -2;
     border-radius: inherit;
     pointer-events: none;
-    background-color: var(--card-bg);
-    border: 1px solid transparent;
+    background-color: var(--navbar-surface-bg);
     transform-origin: center;
     transition:
         background-color 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-        border-color 0.36s cubic-bezier(0.22, 1, 0.36, 1),
         box-shadow 0.36s cubic-bezier(0.22, 1, 0.36, 1),
         scale 0.46s cubic-bezier(0.22, 1.9, 0.36, 1);
 }
@@ -226,6 +228,9 @@ html[data-glass-distortion="on"] #navbar[data-glass="on"] .navbar-seg::before {
 }
 
 /* semifull 模式的透明阶段不单独显示 sticky shadow，避免 8px 和 50px 两段跳变（含 ::after 影子） */
+html[data-has-wallpaper] #navbar[data-transparent-mode="semifull"]:not(.scrolled).navbar-sticky-shadow>.navbar-seg {
+    --navbar-surface-bg: transparent !important;
+}
 html[data-has-wallpaper] #navbar[data-transparent-mode="semifull"]:not(.scrolled).navbar-sticky-shadow>.navbar-seg>.navbar-seg-plate,
 html[data-has-wallpaper] #navbar[data-transparent-mode="semifull"]:not(.scrolled).navbar-sticky-shadow>.navbar-seg::after {
     box-shadow: none !important;
@@ -241,9 +246,9 @@ html[data-has-wallpaper] #navbar[data-transparent-mode="semifull"]:not(.scrolled
     /* "semi" */
     html[data-has-wallpaper] #navbar[data-transparent-mode="semi"]>.navbar-seg {
         --navbar-surface-blur: var(--navbar-glass-blur, 20px) !important;
+        --navbar-surface-bg: color-mix(in oklch, var(--card-bg) calc(var(--opacity-45) * 100%), transparent) !important;
     }
     html[data-has-wallpaper] #navbar[data-transparent-mode="semi"]>.navbar-seg>.navbar-seg-plate {
-        background: color-mix(in oklch, var(--card-bg) calc(var(--opacity-45) * 100%), transparent) !important;
         border-radius: 9999px !important;
         box-shadow: inset 0 1px 0 var(--navbar-glass-highlight), 0 1px 0 var(--navbar-glass-hairline) !important;
     }
@@ -251,10 +256,9 @@ html[data-has-wallpaper] #navbar[data-transparent-mode="semifull"]:not(.scrolled
     /* "semifull" (static) */
     html[data-has-wallpaper] #navbar[data-transparent-mode="semifull"]>.navbar-seg {
         --navbar-surface-blur: 0px !important;
+        --navbar-surface-bg: transparent !important;
     }
     html[data-has-wallpaper] #navbar[data-transparent-mode="semifull"]>.navbar-seg>.navbar-seg-plate {
-        background: transparent !important;
-        border: none !important;
         border-radius: 9999px !important;
         box-shadow: none !important;
     }
@@ -262,9 +266,9 @@ html[data-has-wallpaper] #navbar[data-transparent-mode="semifull"]:not(.scrolled
     /* "semifull" (scrolled) */
     html[data-has-wallpaper] #navbar[data-transparent-mode="semifull"].scrolled>.navbar-seg {
         --navbar-surface-blur: var(--navbar-glass-blur, 20px) !important;
+        --navbar-surface-bg: color-mix(in oklch, var(--card-bg) calc(var(--opacity-45) * 100%), transparent) !important;
     }
     html[data-has-wallpaper] #navbar[data-transparent-mode="semifull"].scrolled>.navbar-seg>.navbar-seg-plate {
-        background: color-mix(in oklch, var(--card-bg) calc(var(--opacity-45) * 100%), transparent) !important;
         border-radius: 9999px !important;
         box-shadow: inset 0 1px 0 var(--navbar-glass-highlight), 0 1px 0 var(--navbar-glass-hairline) !important;
     }
@@ -279,9 +283,9 @@ html[data-has-wallpaper] #navbar[data-transparent-mode="semifull"]:not(.scrolled
     /* "semi" */
     html[data-has-wallpaper] #navbar[data-transparent-mode="semi"][data-is-home="true"]>.navbar-seg {
         --navbar-surface-blur: var(--navbar-glass-blur, 20px) !important;
+        --navbar-surface-bg: color-mix(in oklch, var(--card-bg) calc(var(--opacity-45) * 100%), transparent) !important;
     }
     html[data-has-wallpaper] #navbar[data-transparent-mode="semi"][data-is-home="true"]>.navbar-seg>.navbar-seg-plate {
-        background: color-mix(in oklch, var(--card-bg) calc(var(--opacity-45) * 100%), transparent) !important;
         border-radius: 9999px !important;
         box-shadow: inset 0 1px 0 var(--navbar-glass-highlight), 0 1px 0 var(--navbar-glass-hairline) !important;
     }
@@ -289,10 +293,9 @@ html[data-has-wallpaper] #navbar[data-transparent-mode="semifull"]:not(.scrolled
     /* "semifull" (static) */
     html[data-has-wallpaper] #navbar[data-transparent-mode="semifull"][data-is-home="true"]>.navbar-seg {
         --navbar-surface-blur: 0px !important;
+        --navbar-surface-bg: transparent !important;
     }
     html[data-has-wallpaper] #navbar[data-transparent-mode="semifull"][data-is-home="true"]>.navbar-seg>.navbar-seg-plate {
-        background: transparent !important;
-        border: none !important;
         border-radius: 9999px !important;
         box-shadow: none !important;
     }
@@ -300,9 +303,9 @@ html[data-has-wallpaper] #navbar[data-transparent-mode="semifull"]:not(.scrolled
     /* "semifull" (scrolled) */
     html[data-has-wallpaper] #navbar[data-transparent-mode="semifull"][data-is-home="true"].scrolled>.navbar-seg {
         --navbar-surface-blur: var(--navbar-glass-blur, 20px) !important;
+        --navbar-surface-bg: color-mix(in oklch, var(--card-bg) calc(var(--opacity-45) * 100%), transparent) !important;
     }
     html[data-has-wallpaper] #navbar[data-transparent-mode="semifull"][data-is-home="true"].scrolled>.navbar-seg>.navbar-seg-plate {
-        background: color-mix(in oklch, var(--card-bg) calc(var(--opacity-45) * 100%), transparent) !important;
         border-radius: 9999px !important;
         box-shadow: inset 0 1px 0 var(--navbar-glass-highlight), 0 1px 0 var(--navbar-glass-hairline) !important;
     }
@@ -314,21 +317,26 @@ html[data-has-wallpaper] #navbar[data-transparent-mode="semifull"]:not(.scrolled
 @media (min-width: 1024px) {
 
     /* "semi" */
+    :root.dark[data-has-wallpaper] #navbar[data-transparent-mode="semi"]>.navbar-seg {
+        --navbar-surface-bg: color-mix(in oklch, var(--card-bg) calc(var(--opacity-45) * 100%), transparent) !important;
+    }
     :root.dark[data-has-wallpaper] #navbar[data-transparent-mode="semi"]>.navbar-seg>.navbar-seg-plate {
-        background: color-mix(in oklch, var(--card-bg) calc(var(--opacity-45) * 100%), transparent) !important;
         box-shadow: inset 0 1px 0 var(--navbar-glass-highlight), 0 1px 0 var(--navbar-glass-hairline) !important;
     }
 
     /* "semifull" (static) */
+    :root.dark[data-has-wallpaper] #navbar[data-transparent-mode="semifull"]>.navbar-seg {
+        --navbar-surface-bg: transparent !important;
+    }
     :root.dark[data-has-wallpaper] #navbar[data-transparent-mode="semifull"]>.navbar-seg>.navbar-seg-plate {
-        background: transparent !important;
-        border: none !important;
         box-shadow: none !important;
     }
 
     /* "semifull" (scrolled) */
+    :root.dark[data-has-wallpaper] #navbar[data-transparent-mode="semifull"].scrolled>.navbar-seg {
+        --navbar-surface-bg: color-mix(in oklch, var(--card-bg) calc(var(--opacity-45) * 100%), transparent) !important;
+    }
     :root.dark[data-has-wallpaper] #navbar[data-transparent-mode="semifull"].scrolled>.navbar-seg>.navbar-seg-plate {
-        background: color-mix(in oklch, var(--card-bg) calc(var(--opacity-45) * 100%), transparent) !important;
         box-shadow: inset 0 1px 0 var(--navbar-glass-highlight), 0 1px 0 var(--navbar-glass-hairline) !important;
     }
 }
@@ -339,21 +347,26 @@ html[data-has-wallpaper] #navbar[data-transparent-mode="semifull"]:not(.scrolled
 @media (max-width: 1023px) {
 
     /* "semi" */
+    :root.dark[data-has-wallpaper] #navbar[data-transparent-mode="semi"][data-is-home="true"]>.navbar-seg {
+        --navbar-surface-bg: color-mix(in oklch, var(--card-bg) calc(var(--opacity-45) * 100%), transparent) !important;
+    }
     :root.dark[data-has-wallpaper] #navbar[data-transparent-mode="semi"][data-is-home="true"]>.navbar-seg>.navbar-seg-plate {
-        background: color-mix(in oklch, var(--card-bg) calc(var(--opacity-45) * 100%), transparent) !important;
         box-shadow: inset 0 1px 0 var(--navbar-glass-highlight), 0 1px 0 var(--navbar-glass-hairline) !important;
     }
 
     /* "semifull" (static) */
+    :root.dark[data-has-wallpaper] #navbar[data-transparent-mode="semifull"][data-is-home="true"]>.navbar-seg {
+        --navbar-surface-bg: transparent !important;
+    }
     :root.dark[data-has-wallpaper] #navbar[data-transparent-mode="semifull"][data-is-home="true"]>.navbar-seg>.navbar-seg-plate {
-        background: transparent !important;
-        border: none !important;
         box-shadow: none !important;
     }
 
     /* "semifull" (scrolled) */
+    :root.dark[data-has-wallpaper] #navbar[data-transparent-mode="semifull"][data-is-home="true"].scrolled>.navbar-seg {
+        --navbar-surface-bg: color-mix(in oklch, var(--card-bg) calc(var(--opacity-45) * 100%), transparent) !important;
+    }
     :root.dark[data-has-wallpaper] #navbar[data-transparent-mode="semifull"][data-is-home="true"].scrolled>.navbar-seg>.navbar-seg-plate {
-        background: color-mix(in oklch, var(--card-bg) calc(var(--opacity-45) * 100%), transparent) !important;
         box-shadow: inset 0 1px 0 var(--navbar-glass-highlight), 0 1px 0 var(--navbar-glass-hairline) !important;
     }
 }
@@ -373,12 +386,11 @@ html[data-has-wallpaper] #navbar[data-transparent-mode="semifull"]:not(.scrolled
 /* 页面切换期间强制 semifull 保持透明，避免自动回顶时出现背景闪烁（含 ::after 影子） */
 .is-page-transitioning[data-has-wallpaper] #navbar[data-transparent-mode="semifull"]:not(.scrolled)>.navbar-seg {
     --navbar-surface-blur: 0px !important;
+    --navbar-surface-bg: transparent !important;
     transition: none !important;
 }
 .is-page-transitioning[data-has-wallpaper] #navbar[data-transparent-mode="semifull"]:not(.scrolled)>.navbar-seg>.navbar-seg-plate,
 .is-page-transitioning[data-has-wallpaper] #navbar[data-transparent-mode="semifull"]:not(.scrolled)>.navbar-seg::after {
-    background: transparent !important;
-    border: none !important;
     box-shadow: none !important;
     transition: none !important;
 }
@@ -405,7 +417,6 @@ html:not([data-wallpaper-mode="none"])
     body.wallpaper-transparent
     :is(.dropdown-content, .float-panel) {
     background: rgba(255, 255, 255, 0.55) !important;
-    backdrop-filter: blur(var(--navbar-panel-blur, 20px)) saturate(1.5) !important;
     box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
     border: 1px solid rgba(0, 0, 0, 0.06) !important;
 }
@@ -417,9 +428,38 @@ html:not([data-wallpaper-mode="none"])
     body.wallpaper-transparent
     :is(.dropdown-content, .float-panel) {
     background: rgba(23, 23, 23, 0.6) !important;
-    backdrop-filter: blur(var(--navbar-panel-blur, 20px)) saturate(1.5) !important;
     box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
     border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+/* 浮层玻璃折射层：backdrop-filter + SVG 折射挂在 ::before 上，
+   面板本体只留底色/描边/阴影——filter 处理的是 ::before 的渲染结果
+   （即被模糊的背景），不会波及面板内容层的文字。
+   注意顺序：-webkit- 写前面、标准写后面（Lightning CSS 压缩会把两条合并，
+   顺序反了会被吃成只剩 -webkit-，Chromium 计算值变 none）。 */
+html:not([data-wallpaper-mode="none"])[data-has-wallpaper]
+    :is(.dropdown-content, .float-panel)::before,
+html:not([data-wallpaper-mode="none"])
+    body.wallpaper-transparent
+    :is(.dropdown-content, .float-panel)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    -webkit-backdrop-filter: blur(var(--navbar-panel-blur, 20px)) saturate(1.5);
+    backdrop-filter: blur(var(--navbar-panel-blur, 20px)) saturate(1.5);
+    clip-path: inset(0 round var(--radius-large, 16px));
+    will-change: backdrop-filter;
+}
+
+html[data-glass-distortion="on"]:not([data-wallpaper-mode="none"])[data-has-wallpaper]
+    :is(.dropdown-content, .float-panel)::before,
+html[data-glass-distortion="on"]:not([data-wallpaper-mode="none"])
+    body.wallpaper-transparent
+    :is(.dropdown-content, .float-panel)::before {
+    filter: url(#navbar-glass-distortion);
 }
 
 /* ============================================
@@ -446,14 +486,14 @@ html:not([data-wallpaper-mode="none"])
     display: none !important;
 }
 
-/* 玻璃底板：底色 + 白圈 + 折射层，与导航岛同一套配方 */
+/* 玻璃底板：底色与导航岛共用 --navbar-surface-bg 变量，任何模式下自动对齐 */
 #navbar .navbar-seg-center .dropdown-glass {
     position: absolute;
     inset: 0;
     z-index: -1;
     border-radius: inherit;
     pointer-events: none;
-    background: var(--card-bg);
+    background: var(--navbar-surface-bg, var(--card-bg));
     box-shadow:
         inset 0 1px 0 var(--navbar-glass-highlight, rgba(255, 255, 255, 0.28)),
         0 2px 8px rgba(0, 0, 0, 0.22);
