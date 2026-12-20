@@ -113,8 +113,9 @@
     backdrop-filter: blur(var(--navbar-surface-blur, 0px));
     /* 位移会把玻璃推出圆角，滤镜后二次裁剪 */
     clip-path: inset(0 round 9999px);
-    /* 常驻合成层，避免淡入/首帧玻璃闪烁 */
-    will-change: backdrop-filter;
+    /* 不加 will-change: backdrop-filter —— 那会把本层抬成独立合成层，
+       收拢动画每帧改 seg 尺寸时合成层逐帧重栅格化 + 重算位移滤镜，必卡。
+       需要防淡入闪烁的是下拉/浮层（opacity 0→1），不是常驻可见的导航岛 */
     transform-origin: center;
     transition: scale 0.46s cubic-bezier(0.22, 1.9, 0.36, 1);
 }
