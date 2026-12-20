@@ -69,4 +69,8 @@ export const displaySettingsConfig: DisplaySettingsConfig =
 
 		// 樱花特效开关
 		sakuraSwitchable: true,
+
+		// 导航栏液态玻璃参数调节开关（模糊度 / 折射强度 / 波纹密度）
+		// 设为 false 关闭所有滑块，或用对象形式单独控制每个滑块
+		liquidGlassSwitchable: true,
 	});

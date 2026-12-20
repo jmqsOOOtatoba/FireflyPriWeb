@@ -37,7 +37,8 @@ const hasChildren = processedLink.children && processedLink.children.length > 0;
 			<Icon name="material-symbols:keyboard-arrow-down-rounded" class="text-[1.2rem] transition-transform duration-200 dropdown-arrow absolute right-2.5 top-1/2 -translate-y-1/2" />
 		</button>
 		<div class="dropdown-menu" data-dropdown-menu>
-			<DropdownPanel class="dropdown-content">
+			<DropdownPanel class="dropdown-content navbar-dropdown-content">
+				<span class="dropdown-glass" aria-hidden="true"></span>
 				{processedLink.children?.map((child, index) => (
 					<DropdownItem
 						href={child.external ? child.url : url(child.url)}
@@ -91,6 +92,18 @@ const hasChildren = processedLink.children && processedLink.children.length > 0;
 		@apply rotate-180;
 	}
 
+	/* 选项上浮序号：第 1 个子元素是 .dropdown-glass，选项从 nth-child(2) 起 */
+	.navbar-dropdown-content > .dropdown-item:nth-child(2) { --dd-i: 0; }
+	.navbar-dropdown-content > .dropdown-item:nth-child(3) { --dd-i: 1; }
+	.navbar-dropdown-content > .dropdown-item:nth-child(4) { --dd-i: 2; }
+	.navbar-dropdown-content > .dropdown-item:nth-child(5) { --dd-i: 3; }
+	.navbar-dropdown-content > .dropdown-item:nth-child(6) { --dd-i: 4; }
+	.navbar-dropdown-content > .dropdown-item:nth-child(7) { --dd-i: 5; }
+	.navbar-dropdown-content > .dropdown-item:nth-child(8) { --dd-i: 6; }
+	.navbar-dropdown-content > .dropdown-item:nth-child(9) { --dd-i: 7; }
+	.navbar-dropdown-content > .dropdown-item:nth-child(10) { --dd-i: 8; }
+	.navbar-dropdown-content > .dropdown-item:nth-child(11) { --dd-i: 9; }
+
 	/* 移动端隐藏下拉菜单 */
 	@media (max-width: 768px) {
 		.dropdown-container {
@@ -103,14 +116,14 @@ const hasChildren = processedLink.children && processedLink.children.length > 0;
 	// 键盘导航支持
 	document.addEventListener('DOMContentLoaded', function() {
 		const dropdowns = document.querySelectorAll('[data-dropdown]');
-		
+
 		dropdowns.forEach(dropdown => {
 			const trigger = dropdown.querySelector('[data-dropdown-trigger]') as HTMLElement | null;
 			const menu = dropdown.querySelector('[data-dropdown-menu]');
 			const items = dropdown.querySelectorAll('.dropdown-item') as NodeListOf<HTMLElement>;
-			
+
 			if (!trigger || !menu) return;
-			
+
 			// 键盘事件处理
 			trigger.addEventListener('keydown', function(e: KeyboardEvent) {
 				if (e.key === 'Enter' || e.key === ' ') {
@@ -126,7 +139,7 @@ const hasChildren = processedLink.children && processedLink.children.length > 0;
 					closeDropdown(dropdown, trigger, menu);
 				}
 			});
-			
+
 			// 菜单项键盘导航
 			items.forEach((item, index) => {
 				item.addEventListener('keydown', function(e: KeyboardEvent) {
@@ -145,7 +158,7 @@ const hasChildren = processedLink.children && processedLink.children.length > 0;
 				});
 			});
 		});
-		
+
 		// 点击外部关闭下拉菜单
 		document.addEventListener('click', function(e) {
 			dropdowns.forEach(dropdown => {
@@ -159,7 +172,7 @@ const hasChildren = processedLink.children && processedLink.children.length > 0;
 			});
 		});
 	});
-	
+
 	function toggleDropdown(_dropdown: Element, trigger: Element, menu: Element) {
 		const isOpen = trigger.getAttribute('aria-expanded') === 'true';
 		if (isOpen) {
@@ -175,5 +188,48 @@ const hasChildren = processedLink.children && processedLink.children.length > 0;
 
 	function closeDropdown(_dropdown: Element, trigger: Element, _menu: Element) {
 		trigger.setAttribute('aria-expanded', 'false');
+	}
+
+	// ---- 液态展开原点：玻璃底板从触发器底边中心鼓出 ----
+	// .dropdown-menu 有 padding-top: 8px，面板顶边在触发器底边下方 8px，
+	// transform-origin 的 y 用 -8px 抵消，让缩放原点落回触发器底边中心。
+	function initDropdownGlassOrigins() {
+		const menuIsland = document.querySelector<HTMLElement>(".navbar-seg-center");
+		if (!menuIsland) return;
+
+		const updateOrigin = (container: HTMLElement) => {
+			const trigger = container.querySelector<HTMLElement>(
+				":scope > .dropdown-trigger, :scope > .btn-plain",
+			);
+			if (!trigger) return;
+			// offsetLeft 相对 .dropdown-container（position: relative），不受滚动影响
+			const originX = trigger.offsetLeft + trigger.offsetWidth / 2;
+			container.style.setProperty("--dd-origin-x", `${originX}px`);
+		};
+
+		const updateAll = () => {
+			menuIsland.querySelectorAll<HTMLElement>(".dropdown-container").forEach((container) => {
+				if (container.querySelector(".dropdown-menu")) updateOrigin(container);
+			});
+		};
+
+		if (menuIsland.dataset.ddOriginBound !== "true") {
+			menuIsland.dataset.ddOriginBound = "true";
+			const onEnter = (event: Event) => {
+				if (!(event.target instanceof Element)) return;
+				const container = event.target.closest<HTMLElement>(".dropdown-container");
+				if (container && container.querySelector(".dropdown-menu")) updateOrigin(container);
+			};
+			menuIsland.addEventListener("pointerenter", onEnter, true);
+			menuIsland.addEventListener("focusin", onEnter, true);
+			window.addEventListener("resize", updateAll);
+		}
+		updateAll();
+	}
+
+	initDropdownGlassOrigins();
+	document.addEventListener("astro:page-load", initDropdownGlassOrigins);
+	if (document.fonts?.ready) {
+		document.fonts.ready.then(initDropdownGlassOrigins);
 	}
 </script>

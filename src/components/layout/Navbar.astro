@@ -132,6 +132,23 @@ const logoVariants = await Promise.all(
     data-is-home={isHomePageCheck}
     data-full-width={navbarWidthFull}
 >
+    <!-- 液态玻璃 SVG 折射滤镜（Apple Liquid Glass 复刻）：feTurbulence 造噪声 → feGaussianBlur 磨平
+         → feComponentTransfer 拉对比（噪声值挤在 0.5 附近，不拉伸则 scale 调再大也几乎无折射）
+         → feDisplacementMap 按噪声挪像素。filter 挂在 .navbar-seg::before / .dropdown-glass::before 上。
+         width/height 为 0 不占位；position:absolute 移出 grid 布局流。 -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+        <defs>
+            <filter id="navbar-glass-distortion" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+                <feTurbulence type="fractalNoise" baseFrequency="0.01 0.01" numOctaves="1" seed="5" result="noise" />
+                <feGaussianBlur in="noise" stdDeviation="3" result="soft-noise" />
+                <feComponentTransfer in="soft-noise" result="displacement-map">
+                    <feFuncR type="linear" slope="3.5" intercept="-1.25" />
+                    <feFuncG type="linear" slope="3.5" intercept="-1.25" />
+                </feComponentTransfer>
+                <feDisplacementMap in="SourceGraphic" in2="displacement-map" scale="150" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+        </defs>
+    </svg>
     <script is:inline define:vars={{
       bannerTMode: backgroundWallpaper.banner?.navbar?.transparentMode || "semi",
       bannerBlur: backgroundWallpaper.banner?.navbar?.blur ?? 20,
@@ -140,12 +157,21 @@ const logoVariants = await Promise.all(
     }}>
       // 首帧前按运行时壁纸模式修正导航栏透明模式：SSR 的 data-transparent-mode 按 config 设置，
       // 与运行时模式不一致时（如 config fullscreen + 存储 banner）会先按错误模式渲染闪烁，
-      // 这里在解析期同步按 data-wallpaper-mode 修正（早于 rAF/DOMContentLoaded）
+      // 这里在解析期同步按 data-wallpaper-mode 修正（早于 rAF/DOMContentLoaded）。
+      // 同步液态玻璃参数（localStorage 覆盖优先）与 SVG 折射属性，避免刷新时参数闪一下。
       (function () {
         const wm = document.documentElement.getAttribute("data-wallpaper-mode");
         const navbar = document.getElementById("navbar");
         if (!wm || !navbar) return;
         const isHome = navbar.getAttribute("data-is-home") === "true";
+        const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+        const readStored = (key) => {
+          try {
+            const v = parseFloat(localStorage.getItem(key));
+            return Number.isFinite(v) ? v : null;
+          } catch { return null; }
+        };
+
         let mode;
         let blur;
         if (wm === "fullscreen") {
@@ -159,13 +185,41 @@ const logoVariants = await Promise.all(
           mode = "none";
           blur = 0;
         }
+
+        // 用户滑块覆盖优先（透明态除外：配置 blur=0 不应被强行点亮玻璃）
+        const storedBlur = readStored("navbarGlassBlur");
+        if (blur > 0 && storedBlur !== null) blur = clamp(storedBlur, 0, 30);
+
         navbar.setAttribute("data-transparent-mode", mode);
         navbar.style.setProperty("--navbar-glass-blur", `${blur}px`);
+        document.documentElement.style.setProperty("--navbar-glass-blur", `${blur}px`);
+        // 浮动面板始终保留毛玻璃，带 2px 下限
+        document.documentElement.style.setProperty("--navbar-panel-blur", `${Math.max(blur, 2)}px`);
+
+        // 玻璃面是否存在只取决于壁纸/透明模式（与模糊度解耦：blur=0 仍保留液态折射）
+        const glassOn = wm !== "none" && !(wm === "banner" && mode === "none");
+        navbar.setAttribute("data-glass", glassOn ? "on" : "off");
+
+        // SVG 滤镜属性同步（CSS 变量驱动不了 SVG attribute，只能 JS 写）
+        const storedScale = readStored("navbarGlassScale");
+        const storedFreq = readStored("navbarGlassFrequency");
+        const scale = storedScale !== null ? clamp(storedScale, 0, 200) : 150;
+        const freq = storedFreq !== null ? clamp(storedFreq, 0.002, 0.03) : 0.01;
+        const turb = document.querySelector("#navbar-glass-distortion feTurbulence");
+        if (turb) turb.setAttribute("baseFrequency", `${freq} ${freq.toFixed(4)}`);
+        const disp = document.querySelector("#navbar-glass-distortion feDisplacementMap");
+        if (disp) disp.setAttribute("scale", String(Math.round(scale)));
+
+        document.documentElement.setAttribute(
+          "data-glass-distortion",
+          glassOn && scale > 0 ? "on" : "off",
+        );
       })();
     </script>
     <!-- 三段独立胶囊：左标识 / 中菜单 / 右控件。三段都是 #navbar 的直接子 div 并带 .navbar-seg，
          边框、毛玻璃、明暗透明态等表面规则统一按该类挂钩（见 navbar.css / main.css） -->
     <div class="navbar-seg navbar-seg-left overflow-visible! h-16 px-1.5 flex items-center justify-self-start">
+        <span class="navbar-seg-plate" aria-hidden="true"></span>
         <a href={url('/')} class="btn-plain scale-animation rounded-lg h-13 px-3 md:px-5 font-bold active:scale-95">
             <div class:list={[
                 "flex flex-row items-center text-md",
@@ -202,6 +256,7 @@ const logoVariants = await Promise.all(
             ? "justify-self-center"
             : "justify-self-start"
     ]}>
+        <span class="navbar-seg-plate" aria-hidden="true"></span>
         <!-- 液态融合指示器：纯装饰层（pointer-events:none），跟踪下方 DropdownMenu 触发器；
              Navbar 在 Swup 容器外常驻，client:load 水合一次即可 -->
         <GooeyNavIndicator client:load />
@@ -210,6 +265,7 @@ const logoVariants = await Promise.all(
         })}
     </div>
     <div class="navbar-seg navbar-seg-right overflow-visible! h-16 px-1.5 flex items-center col-start-3 justify-self-end">
+        <span class="navbar-seg-plate" aria-hidden="true"></span>
         <!-- 控件组：收拢动画时整体帘式收起（max-width→0），仅留下方汉堡按钮 -->
         <div class="navbar-right-controls">
             <!--<SearchPanel client:load>-->

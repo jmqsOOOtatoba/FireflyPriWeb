@@ -29,6 +29,8 @@ import {
 	getStoredCardFollowThemeEnabled,
 	getStoredFullscreenLayout,
 	getStoredGradientEnabled,
+	getStoredNavbarGlassFrequency,
+	getStoredNavbarGlassScale,
 	getStoredOverlayBlur,
 	getStoredOverlayCardOpacity,
 	getStoredOverlayOpacity,
@@ -36,6 +38,7 @@ import {
 	getStoredUttuCursorEnabled,
 	getStoredWallpaperMode,
 	getStoredWavesEnabled,
+	readNavbarGlassBlurOverride,
 	setBannerCarouselEnabled,
 	setBannerTitleEnabled,
 	setCardBorderEnabled,
@@ -44,6 +47,9 @@ import {
 	setFullscreenLayout,
 	setGradientEnabled,
 	setHue,
+	setNavbarGlassBlur,
+	setNavbarGlassFrequency,
+	setNavbarGlassScale,
 	setOverlayBlur,
 	setOverlayCardOpacity,
 	setOverlayOpacity,
@@ -64,6 +70,19 @@ import type { FullscreenWallpaperLayout, WALLPAPER_MODE } from "@/types/config";
 
 type OverlaySliderItem = {
 	key: "opacity" | "blur" | "cardOpacity";
+	enabled: boolean;
+	label: string;
+	displayValue: string;
+	ariaLabel: string;
+	min: number;
+	max: number;
+	step: number;
+	value: number;
+	onValueChange: (value: number) => void;
+};
+
+type LiquidGlassSliderItem = {
+	key: "blur" | "distortion" | "wave";
 	enabled: boolean;
 	label: string;
 	displayValue: string;
@@ -117,6 +136,9 @@ let overlayBlur = $state(getDefaultOverlayBlur());
 const defaultOverlayBlur = getDefaultOverlayBlur();
 let overlayCardOpacity = $state(getDefaultOverlayCardOpacity());
 const defaultOverlayCardOpacity = getDefaultOverlayCardOpacity();
+let glassBlur = $state(readNavbarGlassBlurOverride() ?? 20);
+let glassScale = $state(getStoredNavbarGlassScale());
+let glassFrequency = $state(getStoredNavbarGlassFrequency());
 let cardBorderEnabled = $state(false);
 const defaultCardBorderEnabled = getDefaultCardBorderEnabled();
 let cardBorderWidth = $state(getStoredCardBorderWidth());
@@ -175,6 +197,26 @@ const hasOverlaySettings =
 	(isOverlayOpacitySwitchable ||
 		isOverlayBlurSwitchable ||
 		isOverlayCardOpacitySwitchable);
+const liquidGlassSwitchableConfig = displaySettingsConfig.liquidGlassSwitchable;
+const isLiquidGlassSettingsSwitchable =
+	typeof liquidGlassSwitchableConfig === "boolean"
+		? liquidGlassSwitchableConfig
+		: true;
+const isGlassBlurSwitchable =
+	typeof liquidGlassSwitchableConfig === "boolean"
+		? liquidGlassSwitchableConfig
+		: (liquidGlassSwitchableConfig.blur ?? false);
+const isGlassDistortionSwitchable =
+	typeof liquidGlassSwitchableConfig === "boolean"
+		? liquidGlassSwitchableConfig
+		: (liquidGlassSwitchableConfig.distortion ?? false);
+const isGlassWaveSwitchable =
+	typeof liquidGlassSwitchableConfig === "boolean"
+		? liquidGlassSwitchableConfig
+		: (liquidGlassSwitchableConfig.wave ?? false);
+const hasLiquidGlassSettings =
+	isLiquidGlassSettingsSwitchable &&
+	(isGlassBlurSwitchable || isGlassDistortionSwitchable || isGlassWaveSwitchable);
 // 全屏壁纸模式的模糊渐变是否启用（按当前设备读取 fullscreen.blurRamp 配置，未配置默认开启）
 const isFullscreenBlurRampEnabled = $derived.by(() => {
 	const enable = backgroundWallpaper.fullscreen?.blurRamp?.enable;
@@ -211,7 +253,8 @@ const hasAnyContent = $derived(
 		allowLayoutSwitch ||
 		hasBannerSettings ||
 		hasOverlaySettings ||
-		isSakuraSwitchable,
+		isSakuraSwitchable ||
+		hasLiquidGlassSettings,
 );
 
 // --- Tab visibility ---
@@ -231,7 +274,9 @@ const hasWallpaperTab = $derived(
 			wallpaperMode === WALLPAPER_FULLSCREEN) &&
 			hasBannerSettings),
 );
-const hasEffectsTab = $derived(isSakuraSwitchable || isUttuCursorSwitchable);
+const hasEffectsTab = $derived(
+	isSakuraSwitchable || isUttuCursorSwitchable || hasLiquidGlassSettings,
+);
 
 let visibleTabs = $derived.by(() => {
 	const tabs: { key: TabKey; icon: string; label: string }[] = [];
@@ -329,6 +374,57 @@ let overlaySliderItems = $derived<OverlaySliderItem[]>([
 // 当前模式下是否有任何 overlay 滑块实际可见（模糊滑块可能因关闭模糊渐变而隐藏）
 let hasVisibleOverlaySlider = $derived(
 	overlaySliderItems.some((item) => item.enabled),
+);
+
+let glassSliderItems = $derived<LiquidGlassSliderItem[]>([
+	{
+		key: "blur",
+		enabled: isGlassBlurSwitchable,
+		label: "玻璃模糊度",
+		displayValue: `${glassBlur}px`,
+		ariaLabel: "玻璃模糊度",
+		min: 0,
+		max: 30,
+		step: 1,
+		value: glassBlur,
+		onValueChange: (value) => {
+			glassBlur = value;
+			setNavbarGlassBlur(value);
+		},
+	},
+	{
+		key: "distortion",
+		enabled: isGlassDistortionSwitchable,
+		label: "折射强度",
+		displayValue: `${glassScale}`,
+		ariaLabel: "折射强度",
+		min: 0,
+		max: 200,
+		step: 5,
+		value: glassScale,
+		onValueChange: (value) => {
+			glassScale = value;
+			setNavbarGlassScale(value);
+		},
+	},
+	{
+		key: "wave",
+		enabled: isGlassWaveSwitchable,
+		label: "波纹密度",
+		displayValue: glassFrequency.toFixed(3),
+		ariaLabel: "波纹密度",
+		min: 0.004,
+		max: 0.02,
+		step: 0.001,
+		value: glassFrequency,
+		onValueChange: (value) => {
+			glassFrequency = value;
+			setNavbarGlassFrequency(value);
+		},
+	},
+]);
+let hasVisibleGlassSlider = $derived(
+	glassSliderItems.some((item) => item.enabled),
 );
 
 function resetHue() {
@@ -584,6 +680,11 @@ onMount(() => {
 	overlayOpacity = getStoredOverlayOpacity();
 	overlayBlur = getStoredOverlayBlur();
 	overlayCardOpacity = getStoredOverlayCardOpacity();
+
+	// 从localStorage读取液态玻璃参数状态
+	glassBlur = readNavbarGlassBlurOverride() ?? 20;
+	glassScale = getStoredNavbarGlassScale();
+	glassFrequency = getStoredNavbarGlassFrequency();
 
 	// 从localStorage读取用户偏好布局
 	const savedLayout = localStorage.getItem("postListLayout");
@@ -1041,8 +1142,38 @@ $effect(() => {
 		{/if}
 	{/if}
 
-	<!-- Effects Tab: Sakura -->
+	<!-- Effects Tab: Liquid Glass + Sakura -->
 	{#if activeTab === "effects"}
+		<!-- Liquid Glass Settings Section -->
+		{#if hasLiquidGlassSettings && hasVisibleGlassSlider}
+		<div class="">
+			<div class="section-title">
+				液态玻璃
+			</div>
+			<div class="space-y-2">
+				{#each glassSliderItems as item (item.key)}
+					{#if item.enabled}
+						<div class="rounded-md bg-(--btn-regular-bg) p-2">
+							<div class="flex items-center justify-between mb-1">
+								<span class="text-xs font-medium text-(--btn-content) opacity-80">{item.label}</span>
+								<span class="text-xs text-(--btn-content)">{item.displayValue}</span>
+							</div>
+							<input
+								aria-label={item.ariaLabel}
+								type="range"
+								min={item.min}
+								max={item.max}
+								step={item.step}
+								value={item.value}
+								oninput={(e) => item.onValueChange(Number((e.currentTarget as HTMLInputElement).value))}
+								class="slider w-full overlay-slider"
+							/>
+						</div>
+					{/if}
+				{/each}
+			</div>
+		</div>
+		{/if}
 		{#if isSakuraSwitchable}
 		<div class="">
 			<div class="section-title">

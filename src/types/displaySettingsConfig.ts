@@ -8,6 +8,14 @@ export type OverlaySwitchable =
 			cardOpacity?: boolean; // 卡片透明度调节开关
 	  };
 
+export type LiquidGlassSwitchable =
+	| boolean
+	| {
+			blur?: boolean; // 玻璃模糊度调节开关
+			distortion?: boolean; // 折射强度调节开关
+			wave?: boolean; // 波纹密度调节开关
+	  };
+
 export type DisplaySettingsConfig = {
 	// ── 总开关 (Master switch) ────────────────────────────
 
@@ -57,4 +65,8 @@ export type DisplaySettingsConfig = {
 
 	// 樱花特效开关
 	sakuraSwitchable: boolean;
+
+	// 导航栏液态玻璃参数调节开关
+	// 设为 false 关闭所有滑块，或用对象形式单独控制每个滑块
+	liquidGlassSwitchable: LiquidGlassSwitchable;
 };

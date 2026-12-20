@@ -35,6 +35,18 @@ let pillReady = $state(false);
 
 let enabled = false;
 let lastCenter: { x: number; y: number; w: number; h: number } | null = null;
+let lastTrigger: Element | null = null;
+
+/** 药丸切换目标时触发一次果冻挤压回弹（压扁→拉长→回弹） */
+function pulseJelly(el: HTMLElement) {
+	el.classList.remove("is-jelly");
+	// 强制回流，保证连续切换时动画能重新开始
+	void el.offsetWidth;
+	el.classList.add("is-jelly");
+	el.addEventListener("animationend", () => el.classList.remove("is-jelly"), {
+		once: true,
+	});
+}
 
 function measureTarget(el: Element, layer: HTMLElement) {
 	const rect = el.getBoundingClientRect();
@@ -123,8 +135,15 @@ function onPointerOver(e: PointerEvent) {
 			Math.abs(lastCenter.w - box.w) > 2;
 		if (moved) spawnMergeDots(lastCenter, box);
 	}
+	// 只在目标真的切换时脉冲果冻，避免同按钮内 pointerover 连发导致抽搐
+	const changed = trigger !== lastTrigger;
+	lastTrigger = trigger;
 	lastCenter = box;
 	placePill(box);
+	if (changed && pillReady) {
+		const pill = layerEl.querySelector<HTMLElement>(".ff-goo-pill");
+		if (pill) pulseJelly(pill);
+	}
 }
 
 function onPointerOut(e: PointerEvent) {
@@ -279,6 +298,29 @@ onMount(() => {
 		opacity: 1;
 	}
 
+	/* 果冻挤压：位移之外的一次压扁→拉长→回弹，像弹性果冻被甩过去 */
+	@keyframes ff-goo-pill-jelly {
+		0% {
+			scale: 1 1;
+		}
+		28% {
+			scale: 1.08 0.88;
+		}
+		52% {
+			scale: 0.96 1.07;
+		}
+		74% {
+			scale: 1.025 0.98;
+		}
+		100% {
+			scale: 1 1;
+		}
+	}
+
+	.ff-goo-pill.is-jelly {
+		animation: ff-goo-pill-jelly 560ms cubic-bezier(0.25, 0.8, 0.3, 1);
+	}
+
 	/* 融合小粒子：与主胶囊同色实心；位移只走 transform */
 	:global(.ff-goo-dot) {
 		position: absolute;
@@ -300,6 +342,10 @@ onMount(() => {
 		.ff-goo-pill,
 		:global(.ff-goo-dot) {
 			transition: none;
+		}
+
+		.ff-goo-pill.is-jelly {
+			animation: none;
 		}
 	}
 </style>

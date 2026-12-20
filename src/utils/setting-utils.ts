@@ -429,9 +429,28 @@ export function updateNavbarTransparency(mode: WALLPAPER_MODE): void {
 		blurAmount = backgroundWallpaper.banner?.navbar?.blur ?? 20;
 	}
 
+	// 尊重用户滑块覆盖：配置 blur>0 且有覆盖值时用覆盖值（透明态不应被强行点亮玻璃）
+	const storedGlassBlur = readNavbarGlassBlurOverride();
+	const effectiveBlur =
+		blurAmount > 0 && storedGlassBlur !== null ? storedGlassBlur : blurAmount;
+
 	// 更新导航栏的透明模式属性
 	navbar.setAttribute("data-transparent-mode", transparentMode);
-	navbar.style.setProperty("--navbar-glass-blur", `${blurAmount}px`);
+	navbar.style.setProperty("--navbar-glass-blur", `${effectiveBlur}px`);
+	document.documentElement.style.setProperty(
+		"--navbar-glass-blur",
+		`${effectiveBlur}px`,
+	);
+	// 浮动面板始终保留毛玻璃，带 2px 下限
+	document.documentElement.style.setProperty(
+		"--navbar-panel-blur",
+		`${Math.max(effectiveBlur, 2)}px`,
+	);
+
+	// 玻璃面是否存在只取决于模式（与模糊度解耦：blur=0 仍保留液态折射）
+	const glassOn = navbarGlassSurfaceOn(mode, transparentMode);
+	navbar.setAttribute("data-glass", glassOn ? "on" : "off");
+	applyNavbarGlassDistortionFlag(glassOn);
 
 	// 移除现有的透明模式类
 	navbar.classList.remove(
@@ -456,6 +475,150 @@ export function updateNavbarTransparency(mode: WALLPAPER_MODE): void {
 		window.removeEventListener("scroll", window.semifullScrollHandler);
 		delete window.semifullScrollHandler;
 	}
+}
+
+/* ============================================
+ * 液态玻璃参数（模糊度 / 折射强度 / 波纹密度）
+ * blur 走 CSS 变量；折射参数只能 JS 写 SVG attribute（CSS var 驱动不了）。
+ * localStorage key：navbarGlassBlur / navbarGlassScale / navbarGlassFrequency
+ * ============================================ */
+
+const NAVBAR_GLASS_MAX_BLUR = 30;
+const NAVBAR_GLASS_MAX_SCALE = 200;
+const NAVBAR_GLASS_MIN_FREQUENCY = 0.002;
+const NAVBAR_GLASS_MAX_FREQUENCY = 0.03;
+const NAVBAR_GLASS_DEFAULT_SCALE = 150;
+const NAVBAR_GLASS_DEFAULT_FREQUENCY = 0.01;
+
+function readStoredNumber(key: string): number | null {
+	try {
+		const v = Number.parseFloat(localStorage.getItem(key) ?? "");
+		return Number.isFinite(v) ? v : null;
+	} catch {
+		return null;
+	}
+}
+
+export function readNavbarGlassBlurOverride(): number | null {
+	return readStoredNumber("navbarGlassBlur");
+}
+
+export function getStoredNavbarGlassScale(): number {
+	return readStoredNumber("navbarGlassScale") ?? NAVBAR_GLASS_DEFAULT_SCALE;
+}
+
+export function getStoredNavbarGlassFrequency(): number {
+	return (
+		readStoredNumber("navbarGlassFrequency") ?? NAVBAR_GLASS_DEFAULT_FREQUENCY
+	);
+}
+
+/** 判断当前壁纸/透明模式下是否存在玻璃面（与模糊度无关） */
+function navbarGlassSurfaceOn(
+	mode: WALLPAPER_MODE,
+	transparentMode: string,
+): boolean {
+	if (mode === WALLPAPER_NONE) return false;
+	// banner 的 transparentMode=none 不渲染玻璃
+	if (mode === WALLPAPER_BANNER && transparentMode === "none") return false;
+	return true;
+}
+
+function applyNavbarGlassDistortionFlag(glassOn: boolean): void {
+	const scale = getStoredNavbarGlassScale();
+	document.documentElement.setAttribute(
+		"data-glass-distortion",
+		glassOn && scale > 0 ? "on" : "off",
+	);
+}
+
+/** 把模糊度写入文档（双写 navbar 与 :root，面板带 2px 下限） */
+export function applyNavbarGlassBlurToDocument(blur: number): void {
+	const safeBlur = clampNumber(blur, 0, NAVBAR_GLASS_MAX_BLUR);
+	const navbar = document.getElementById("navbar");
+	navbar?.style.setProperty("--navbar-glass-blur", `${safeBlur}px`);
+	document.documentElement.style.setProperty(
+		"--navbar-glass-blur",
+		`${safeBlur}px`,
+	);
+	document.documentElement.style.setProperty(
+		"--navbar-panel-blur",
+		`${Math.max(safeBlur, 2)}px`,
+	);
+
+	// 玻璃面存在性由模式决定，模糊度只影响 blur() 半径
+	const mode =
+		(document.documentElement.getAttribute(
+			"data-wallpaper-mode",
+		) as WALLPAPER_MODE) ?? WALLPAPER_NONE;
+	const transparentMode =
+		navbar?.getAttribute("data-transparent-mode") ?? "none";
+	const glassOn = navbarGlassSurfaceOn(mode, transparentMode);
+	navbar?.setAttribute("data-glass", glassOn ? "on" : "off");
+	applyNavbarGlassDistortionFlag(glassOn);
+}
+
+/** 把折射强度与波纹密度写入 SVG 滤镜属性 */
+export function applyNavbarGlassParamsToDocument(
+	scale: number,
+	frequency: number,
+): void {
+	const safeScale = clampNumber(scale, 0, NAVBAR_GLASS_MAX_SCALE);
+	const safeFrequency = clampNumber(
+		frequency,
+		NAVBAR_GLASS_MIN_FREQUENCY,
+		NAVBAR_GLASS_MAX_FREQUENCY,
+	);
+
+	const turbulence = document.querySelector(
+		"#navbar-glass-distortion feTurbulence",
+	);
+	turbulence?.setAttribute(
+		"baseFrequency",
+		`${safeFrequency} ${safeFrequency.toFixed(4)}`,
+	);
+	const displacement = document.querySelector(
+		"#navbar-glass-distortion feDisplacementMap",
+	);
+	displacement?.setAttribute("scale", String(Math.round(safeScale)));
+
+	const navbar = document.getElementById("navbar");
+	const glassOn = navbar?.getAttribute("data-glass") === "on";
+	applyNavbarGlassDistortionFlag(glassOn);
+}
+
+export function setNavbarGlassBlur(blur: number): void {
+	const safeBlur = clampNumber(blur, 0, NAVBAR_GLASS_MAX_BLUR);
+	try {
+		localStorage.setItem("navbarGlassBlur", String(safeBlur));
+	} catch {
+		/* 忽略写入失败 */
+	}
+	applyNavbarGlassBlurToDocument(safeBlur);
+}
+
+export function setNavbarGlassScale(scale: number): void {
+	const safeScale = clampNumber(scale, 0, NAVBAR_GLASS_MAX_SCALE);
+	try {
+		localStorage.setItem("navbarGlassScale", String(safeScale));
+	} catch {
+		/* 忽略写入失败 */
+	}
+	applyNavbarGlassParamsToDocument(safeScale, getStoredNavbarGlassFrequency());
+}
+
+export function setNavbarGlassFrequency(frequency: number): void {
+	const safeFrequency = clampNumber(
+		frequency,
+		NAVBAR_GLASS_MIN_FREQUENCY,
+		NAVBAR_GLASS_MAX_FREQUENCY,
+	);
+	try {
+		localStorage.setItem("navbarGlassFrequency", String(safeFrequency));
+	} catch {
+		/* 忽略写入失败 */
+	}
+	applyNavbarGlassParamsToDocument(getStoredNavbarGlassScale(), safeFrequency);
 }
 
 export function setWallpaperMode(mode: WALLPAPER_MODE): void {
