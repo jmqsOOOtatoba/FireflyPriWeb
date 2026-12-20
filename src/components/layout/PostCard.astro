@@ -310,12 +310,13 @@ const minutes = remarkPluginFrontmatter.minutes;
      图左缘对齐原标题起点（与描述/元信息同列），标题文字缩进让出角色；
      渐变晕垫在文字下层（z-index:-1 + 标题建层叠上下文）。
      列表模式全端显示（含移动端），网格模式沿用旧装饰条的隐藏策略。
-     top = 首行行高一半 − 字形墨迹偏上 ~1.5px − 图内人物重心偏低 ~1.5px：
-     对齐的是「人物视觉重心 = 文字墨迹重心」，不是图框几何中心 */
+     ⚠ top/left 一律用 rem 不能用 px：本站根字号响应式变化（宽屏 16px、窄屏 14px），
+     px 偏移不随 2.25rem 的图高/字号缩放，窄屏下对齐必歪。
+     top = 对齐「渐变条边界中点 = 文字墨迹重心」（墨迹中心 24px/32px 行时 14.5px） */
   .post-title-decor {
     display: none;
     position: absolute;
-    top: 11.5px;
+    top: 0.72rem;
     left: 0;
     transform: translateY(-50%);
     height: 2.25rem;
@@ -433,9 +434,9 @@ const minutes = remarkPluginFrontmatter.minutes;
       margin-bottom: 0.75rem !important;
     }
 
-    /* 桌面首行行高 2rem：行盒中心 16px − 墨迹 1.5px − 人物重心 1.5px */
+    /* 桌面首行行高 2rem：墨迹中心 0.906rem − 图内锚点偏移 0.09rem */
     :global(.list-mode) .post-title-decor {
-      top: 13px;
+      top: 0.8125rem;
     }
 
     :global(.list-mode) .description {
