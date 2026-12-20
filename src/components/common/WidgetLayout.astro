@@ -1,11 +1,19 @@
 ---
 import { Icon } from "astro-icon/components";
+import announcementTitleDecor from "@/assets/images/announcement-title-decor.webp";
+import categoriesTitleDecor from "@/assets/images/categories-title-decor.webp";
+import dynamicTitleDecor from "@/assets/images/dynamic-title-decor.webp";
+import musicTitleDecor from "@/assets/images/music-title-decor.webp";
+import siteStatsTitleDecor from "@/assets/images/site-stats-title-decor.webp";
+import tagsTitleDecor from "@/assets/images/tags-title-decor.webp";
+import visitorInfoTitleDecor from "@/assets/images/visitor-info-title-decor.webp";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
 
 interface Props {
 	id: string;
 	name?: string;
+	titleDecor?: string;
 	showTitle?: boolean;
 	isCollapsed?: boolean;
 	collapsedHeight?: string;
@@ -18,6 +26,7 @@ interface Props {
 const {
 	id,
 	name,
+	titleDecor: decorKey,
 	showTitle = true,
 	isCollapsed,
 	collapsedHeight,
@@ -27,6 +36,61 @@ const {
 	style,
 } = Astro.props;
 const className = Astro.props.class;
+
+// 标题装饰图登记表：key = 稳定 id，或组件显式传的 titleDecor（音乐的 id 是随机数）。
+// top 按「图内渐变条上下边界中点 = 文字墨迹中心（0.844rem）」逐图标定，
+// left 让人物身体落在 px-4 内容列上，pad = 人物右缘到文字起点的缩进。
+// site-stats/visitor-info/music/categories/tags 五张是纯角色图 + 合成胶囊渐变条
+// （色 203,188,223 / alpha 102，几何实测自 dynamic 那张：胶囊底对齐、条高 83%、
+// 左端半椭圆帽、右端 25% 余弦褪色，角色脚下带托底）→ 锚点 58.5%、top 0.7rem。
+const titleDecorMap: Record<
+	string,
+	{ src: string; top: string; left: string; pad: string }
+> = {
+	"latest-dynamics": {
+		src: dynamicTitleDecor.src,
+		top: "0.7rem", // 渐变条占图高 58%：0.844 − (0.58−0.5)×1.75 ≈ 0.70
+		left: "-1.25rem",
+		pad: "1rem",
+	},
+	announcement: {
+		src: announcementTitleDecor.src,
+		top: "0.84rem", // 渐变条上下边距对称（占 50%）：锚点即墨迹中心本身
+		left: "-1rem",
+		pad: "1.35rem", // 人物宽 1.125×图高，比动态那张更横，缩进多让一截
+	},
+	"site-stats": {
+		src: siteStatsTitleDecor.src,
+		top: "0.7rem", // 合成胶囊底对齐（条高 83%）：锚点 58.5% ≈ 动态那张
+		left: "-1rem",
+		pad: "1.22rem",
+	},
+	"visitor-info": {
+		src: visitorInfoTitleDecor.src,
+		top: "0.7rem",
+		left: "-1rem",
+		pad: "1.19rem",
+	},
+	music: {
+		src: musicTitleDecor.src,
+		top: "0.7rem",
+		left: "-1rem",
+		pad: "1.37rem",
+	},
+	categories: {
+		src: categoriesTitleDecor.src,
+		top: "0.7rem",
+		left: "-1rem",
+		pad: "1.72rem", // 这张人物最横（宽 1.33×图高）
+	},
+	tags: {
+		src: tagsTitleDecor.src,
+		top: "0.7rem",
+		left: "-1rem",
+		pad: "1.27rem",
+	},
+};
+const decor = titleDecorMap[decorKey ?? id];
 ---
 <widget-layout
     data-id={id}
@@ -36,9 +100,24 @@ const className = Astro.props.class;
     style={style}
 >
     {name && showTitle && (
-        <div class="widget-title font-bold transition text-lg text-neutral-900 dark:text-neutral-100 relative ml-8 mt-4 mb-2
+        <div
+            class="widget-title font-bold transition text-lg text-neutral-900 dark:text-neutral-100 relative ml-8 mt-4 mb-2
             before:w-1 before:h-4 before:rounded-md before:bg-(--primary)
-            before:absolute before:left-[-16px] before:top-[5.5px] flex items-center justify-between">
+            before:absolute before:left-[-16px] before:top-[5.5px] flex items-center justify-between"
+            style={decor ? `padding-left: ${decor.pad}` : undefined}
+        >
+            {/* 标题装饰图：人物在文字左侧、渐变垫文字层下（同文章卡片标题） */}
+            {decor && (
+                <img
+                    src={decor.src}
+                    alt=""
+                    aria-hidden="true"
+                    draggable="false"
+                    decoding="async"
+                    class="widget-title-decor"
+                    style={`top: ${decor.top}; left: ${decor.left}`}
+                />
+            )}
             <span class="widget-name">{name}</span>
             <slot name="title-icon" />
         </div>
@@ -84,6 +163,32 @@ const className = Astro.props.class;
 
     widget-layout[data-is-collapsed="true"][data-expanded="true"][data-use-expanded-button-spacing="true"] .expand-btn {
         padding-top: 0.5rem;
+    }
+
+    /* === 卡片标题装饰图（同文章卡片标题：人物在内容列、渐变垫文字层下）===
+       对齐锚点 = 图内渐变条的上下边界中点（不是图框中点、也不是人物重心——
+       渐变条的上下边距是视觉重心的主导因素），该点对准文字墨迹中心
+       （18px 汉仪文黑、行高 28px 时 13.5px = 0.844rem）。
+       各图的 top/left/pad 按其渐变条锚点在 titleDecor 表里逐图标定。
+       ⚠ 定位值一律用 rem 不能用 px：本站根字号响应式变化（宽屏 16px、窄屏 14px），
+       px 偏移不随 1.75rem 的图高/字号缩放，窄屏下对齐必歪（实测踩过） */
+    .widget-title:has(.widget-title-decor)::before {
+        display: none;
+    }
+
+    .widget-title:has(.widget-title-decor) {
+        z-index: 0;
+    }
+
+    .widget-title-decor {
+        position: absolute;
+        transform: translateY(-50%);
+        height: 1.75rem;
+        width: auto;
+        z-index: -1;
+        pointer-events: none;
+        user-select: none;
+        -webkit-user-drag: none;
     }
 </style>
 

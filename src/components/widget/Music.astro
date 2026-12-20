@@ -19,7 +19,14 @@ const showTitle = widgetConfig?.showTitle !== false;
 ---
 
 {musicPlayerConfig.showInSidebar !== false && (
-	<WidgetLayout id={`${widgetId}-layout`} class={className} style={style} name={i18n(I18nKey.music)} showTitle={showTitle}>
+	<WidgetLayout
+		id={`${widgetId}-layout`}
+		titleDecor="music"
+		class={className}
+		style={style}
+		name={i18n(I18nKey.music)}
+		showTitle={showTitle}
+	>
 		<MusicPlayer id={widgetId} />
 	</WidgetLayout>
 )}
