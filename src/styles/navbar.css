@@ -125,14 +125,6 @@ html[data-glass-distortion="on"] #navbar[data-glass="on"] .navbar-seg::before {
     filter: url(#navbar-glass-distortion);
 }
 
-/* 收拢/展开动画期间临时关闭玻璃滤镜：SVG 折射 + backdrop-filter 逐帧重算
-   是动画卡顿的主因，360ms 过渡期间关掉肉眼几乎不可见，跑完自动恢复 */
-#navbar.is-animating .navbar-seg::before {
-    filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-}
-
 /* ============================================
  * Q 弹胶囊：悬停/按下只膨胀玻璃（底板 + 折射层 + 投影），内容不动。
  * 过冲曲线 cubic-bezier(0.22, 1.9, 0.36, 1)：后半段控制点 > 1，
