@@ -61,9 +61,8 @@
     pointer-events: auto;
     /* 勿加 will-change/backdrop-filter，避免 ::before 采样失效 */
     background: transparent;
-    /* 边框留在 seg 本体：.enable-card-border 规则直接改 border-color/width 即可生效，
-       不经过 plate 的中间层（border-style 必须保持 solid，否则只剩颜色宽度画不出线） */
-    border: 1px solid transparent;
+    /* 边框交给 .navbar-seg-plate（跟随 Q 弹缩放），seg 本体不画边框 */
+    border: none;
     @apply navbar-surface-transition;
 }
 
@@ -208,24 +207,34 @@ html[data-glass-distortion="on"] #navbar[data-glass="on"] .navbar-seg::before {
     }
 }
 
-/* 通用滚动阴影：下滑到内容区时给三段胶囊加向下投影，与内容区分层。
-   各段自身的 box-shadow 会被壁纸/透明模式的玻璃边缘规则（main.css @layer components、特异性更高）覆盖，
-   所以投影挂在各段的 ::after 上（伪元素不参与元素级 box-shadow 竞争），阴影随胶囊外形、三段各自独立；
-   透明/过渡态的隐身规则需同步把 ::after 影子关掉（见 semifull 相关规则） */
-#navbar.navbar-sticky-shadow > .navbar-seg::after {
+/* 通用滚动阴影 + 卡片边框：挂在 ::after 上（z-index:1 在玻璃之上）。
+   边框用 inset box-shadow 而非 border——box-shadow 不在 filter 的扭曲范围内，
+   且 ::after 跟随 Q 弹缩放。投影是外阴影（画在胶囊外），与玻璃不重叠。
+   各段自身的 box-shadow 会被壁纸/透明模式的玻璃边缘规则覆盖，
+   所以投影和边框都挂在 ::after 上（伪元素不参与元素级 box-shadow 竞争） */
+#navbar>.navbar-seg::after {
     content: "";
     position: absolute;
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
-    z-index: -3;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+    z-index: 1;
+    /* 边框：enable-card-border 时由 --card-border-width/color 驱动 */
+    box-shadow: inset 0 0 0 var(--card-border-width, 0px) var(--card-border-color, transparent);
     transform-origin: center;
     transition: scale 0.46s cubic-bezier(0.22, 1.9, 0.36, 1);
 }
 
+#navbar.navbar-sticky-shadow > .navbar-seg::after {
+    box-shadow:
+        inset 0 0 0 var(--card-border-width, 0px) var(--card-border-color, transparent),
+        0 4px 16px rgba(0, 0, 0, 0.1);
+}
+
 :root.dark #navbar.navbar-sticky-shadow > .navbar-seg::after {
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    box-shadow:
+        inset 0 0 0 var(--card-border-width, 0px) var(--card-border-color, transparent),
+        0 4px 16px rgba(0, 0, 0, 0.35);
 }
 
 /* semifull 模式的透明阶段不单独显示 sticky shadow，避免 8px 和 50px 两段跳变（含 ::after 影子） */
@@ -693,8 +702,10 @@ html[data-has-wallpaper] #navbar[data-transparent-mode="semi"].navbar-sticky-sha
 }
 
 #navbar.navbar-collapsed .navbar-seg-left {
-    padding-left: calc(1.125rem - var(--card-border-width, 2px));
-    padding-right: calc(1.125rem - var(--card-border-width, 2px));
+    /* 正圆公式（border-box）：宽度=两侧内边距+内容。
+       边框现由 ::after inset box-shadow 绘制、不占布局宽度，无需补偿 */
+    padding-left: 1.125rem;
+    padding-right: 1.125rem;
 }
 
 .navbar-right-controls {
@@ -722,8 +733,9 @@ html[data-has-wallpaper] #navbar[data-transparent-mode="semi"].navbar-sticky-sha
 }
 
 #navbar.navbar-collapsed .navbar-seg-right {
-    padding-left: calc(0.625rem - var(--card-border-width, 2px));
-    padding-right: calc(0.625rem - var(--card-border-width, 2px));
+    /* 右段正圆：汉堡 2.75rem → 内边距 = (4rem - 2.75rem)/2 = 0.625rem */
+    padding-left: 0.625rem;
+    padding-right: 0.625rem;
 }
 
 /* 汉堡按钮显隐：移动端常显；≥1024 仅收拢态显示。

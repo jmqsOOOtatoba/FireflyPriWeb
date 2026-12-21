@@ -361,17 +361,15 @@ html.ff-cursor-on * {
         border-width: var(--card-border-width, 2px);
     }
 
-    /* 导航栏样式适配 */
-    .enable-card-border #navbar > .navbar-seg:not(.absolute) {
-        @apply transition-all duration-300 border shadow-xs;
-        /* 与卡片边框同款：颜色跟随 --card-border-color（亮黑/暗白），宽度跟随 --card-border-width 滑块
-           （!important 压过 navbar.css 的未分层 1px 透明边框） */
-        border-color: var(--card-border-color) !important;
-        border-width: var(--card-border-width, 2px) !important;
+    /* 导航栏卡片边框由 navbar.css 的 .navbar-seg::after inset box-shadow 驱动
+       （画在玻璃之上、跟随 Q 弹缩放），这里只需确保 --card-border-width/color
+       变量可用；不再直接设 border（会被玻璃层模糊扭曲） */
+    .enable-card-border #navbar > .navbar-seg {
+        transition: all 0.3s;
     }
 
     /* 壁纸模式切换期间禁止导航栏边框和阴影闪现（含 ::after 滚动投影） */
-    .is-wallpaper-transitioning #navbar > .navbar-seg,
+    .is-wallpaper-transitioning #navbar > .navbar-seg > .navbar-seg-plate,
     .is-wallpaper-transitioning #navbar > .navbar-seg::after {
         border-color: transparent !important;
         box-shadow: none !important;
