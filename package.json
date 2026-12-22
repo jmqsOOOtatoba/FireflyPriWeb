@@ -34,7 +34,7 @@
     "@astrojs/mdx": "^8.1.6",
     "@astrojs/rss": "^4.0.19",
     "@astrojs/sitemap": "^3.7.6",
-    "@astrojs/svelte": "9.1.6",
+    "@astrojs/svelte": "9.1.7",
     "@expressive-code/plugin-collapsible-sections": "^0.44.4",
     "@expressive-code/plugin-line-numbers": "^0.44.4",
     "@fancyapps/ui": "^6.1.15",
@@ -101,7 +101,7 @@
   },
   "devDependencies": {
     "@astrojs/ts-plugin": "^1.11.0",
-    "@biomejs/biome": "2.6.8",
+    "@biomejs/biome": "2.6.11",
     "@iconify-json/mdi": "^1.2.3",
     "@iconify-json/svg-spinners": "^1.2.4",
     "@playwright/test": "1.65.1",
