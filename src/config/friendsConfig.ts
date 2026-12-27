@@ -231,6 +231,15 @@ export const friendsConfig: FriendLink[] = [
 		weight: 1,
 		enabled: true,
 	},
+	{
+		title: "鉴业の小站",
+		imgurl: "https://jianye.pages.dev/avatar.png",
+		desc: "愿我们拥有的时候不要毁， 失去的时候不要悔。",
+		siteurl: "https://jianye.pages.dev",
+		tags: ["Blog","技术"],
+		weight: 1,
+		enabled: true,
+	},
 	/* friend-autogen-insert-above */
 ];
 
