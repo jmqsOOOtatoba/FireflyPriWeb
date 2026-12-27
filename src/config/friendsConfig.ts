@@ -240,6 +240,15 @@ export const friendsConfig: FriendLink[] = [
 		weight: 1,
 		enabled: true,
 	},
+	{
+		title: "SansのBlog",
+		imgurl:
+			"https://www.notion.so/image/attachment%3A21145ccd-065a-4d6f-bad8-6f117b7a05c0%3Asans-dec26-26.jpg?table=block&id=44328d6f-5735-817e-8dcb-f2647b9526fa&cache=v2",
+		desc: "写文字，追动画，也会在游戏里消磨一整个下午",
+		siteurl: "https://tazume-sans.cn/",
+		weight: 1,
+		enabled: true,
+	},
 	/* friend-autogen-insert-above */
 ];
 
